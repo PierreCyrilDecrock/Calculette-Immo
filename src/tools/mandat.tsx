@@ -175,10 +175,10 @@ export const outilImpact: Outil = {
 
 /* ---------- Solde après vente ---------- */
 
-const solde = (d: Dossier) =>
+export const solde = (d: Dossier) =>
   soldeVente({
     prix: d.prix, honoraires: d.honoraires, chargeAcquereur: d.chargeAcquereur, capitalDu: d.capitalDu, tauxPret: d.tauxPret,
-    exonereIndemnite: d.exonereIndemnite, autresFrais: d.autresFrais,
+    exonereIndemnite: d.exonereIndemnite, autresFrais: d.autresFrais, diagnostics: d.diagnostics,
     plusValue: {
       prixAchat: d.achat, annees: d.annees, cedants: d.cedants, residencePrincipale: d.residencePrincipale,
       fraisAcquisition: d.acquisitionReelle ? d.fraisAcquisition : null, travaux: d.travauxReels ? d.travauxVendeur : null,
@@ -202,7 +202,8 @@ function ChampsSolde() {
       <Plus titre="Pénalités du prêt et autres frais">
         <Curseur label="Taux du prêt en cours" info="indemnite" valeur={d.tauxPret} onChange={(tauxPret) => modifier({ tauxPret })} min={0} max={7} limite={15} pas={0.05} unite="%" />
         <Bascule label="Sans indemnité de remboursement" info="indemnite" aide="Mutation, perte d'emploi, décès, ou clause négociée" valeur={d.exonereIndemnite} onChange={(exonereIndemnite) => modifier({ exonereIndemnite })} />
-        <Curseur label="Diagnostics et mainlevée d'hypothèque" valeur={d.autresFrais} onChange={(autresFrais) => modifier({ autresFrais })} min={0} max={10_000} limite={200_000} pas={100} />
+        <Curseur label="Diagnostics payés par le vendeur" valeur={d.diagnostics} onChange={(diagnostics) => modifier({ diagnostics })} min={0} max={3_000} limite={100_000} pas={50} />
+        <Curseur label="Mainlevée d'hypothèque et autres frais" valeur={d.autresFrais} onChange={(autresFrais) => modifier({ autresFrais })} min={0} max={10_000} limite={200_000} pas={100} />
       </Plus>
     </>
   )
@@ -216,7 +217,7 @@ function VisuelSolde() {
     { nom: 'Crédit à rembourser', valeur: d.capitalDu, type: 'moins' },
     { nom: 'Indemnité du prêt', valeur: s.indemnite, type: 'moins' },
     { nom: 'Impôt sur la plus-value', valeur: s.impot, type: 'moins' },
-    { nom: 'Autres frais', valeur: d.autresFrais, type: 'moins' },
+    { nom: 'Autres frais', valeur: d.autresFrais + d.diagnostics, type: 'moins' },
   ]
   return (
     <Cascade etapes={[
@@ -232,7 +233,7 @@ export const outilSolde: Outil = {
   titre: 'Solde après vente',
   accroche: 'Crédit, pénalités et impôt payés',
   categorie: 'vendeur',
-  cles: ['prix', 'honoraires', 'capitalDu', 'residencePrincipale', 'achat', 'annees', 'tauxPret', 'exonereIndemnite', 'autresFrais'],
+  cles: ['prix', 'honoraires', 'capitalDu', 'residencePrincipale', 'achat', 'annees', 'tauxPret', 'exonereIndemnite', 'autresFrais', 'diagnostics'],
   resultat: (d) => {
     const s = solde(d)
     return {
@@ -253,5 +254,5 @@ export const outilSolde: Outil = {
   Visuel: VisuelSolde,
   sources: ['indemnite', 'impotPV', 'forfaitsPV', 'surtaxe'],
   titreVisuel: 'Du prix affiché à votre compte',
-  note: "L'indemnité est le maximum légal : la banque peut demander moins. Les honoraires sont déduits du prix pour calculer la plus-value, ce qui peut donner un impôt plus faible que dans la calculette Plus-value, où ils se saisissent à part.",
+  note: "L'indemnité est le maximum légal : la banque peut demander moins. Les honoraires et les diagnostics sont déduits du prix pour calculer la plus-value, comme dans la calculette Plus-value.",
 }

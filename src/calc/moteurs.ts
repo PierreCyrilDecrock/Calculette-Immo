@@ -73,6 +73,12 @@ export function plusValue(e: PlusValueEntree) {
   return { acquisition, travaux, brute, abattements: ab, impot, sociaux, surtaxe: taxe, total: impot + sociaux + taxe }
 }
 
+/** Prix de vente et frais retenus pour la plus-value : les honoraires payés par le vendeur se déduisent du prix. */
+export function venteImposable(prix: number, honorairesPct: number, chargeAcquereur: boolean, diagnostics: number) {
+  const v = netVendeur(prix, honorairesPct, chargeAcquereur)
+  return { prixVente: v.prixActe, fraisVente: (chargeAcquereur ? 0 : v.honoraires) + diagnostics }
+}
+
 /* ---------- Coût de l'attente ---------- */
 
 export function coutAttente(

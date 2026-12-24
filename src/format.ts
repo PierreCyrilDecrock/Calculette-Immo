@@ -17,3 +17,15 @@ export const eurCourt = (n: number) =>
   : Math.abs(n) >= 1e4 ? entier.format(n / 1000) + '\u00a0k€'
   : eur(n)
 export const pluriel = (n: number, mot: string) => `${nombre(n)}\u00a0${mot}${n >= 2 && !mot.endsWith('s') ? 's' : ''}`
+
+/* ---------- Dates, au format AAAA-MM-JJ ---------- */
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+const morceaux = (jour: string) => jour.split('-').map(Number)
+export const moisAnnee = (jour: string) => `${MOIS[morceaux(jour)[1] - 1]} ${morceaux(jour)[0]}`
+export const dateLongue = (jour: string) => `${morceaux(jour)[2] === 1 ? '1er' : morceaux(jour)[2]} ${moisAnnee(jour)}`
+export function quand(jour: string, aujourdhui: string) {
+  const [a, b] = [jour, aujourdhui].map((j) => Date.UTC(morceaux(j)[0], morceaux(j)[1] - 1, morceaux(j)[2]))
+  const ecart = Math.round((b - a) / 86_400_000)
+  return ecart === 0 ? "aujourd'hui" : ecart === 1 ? 'hier' : `le ${dateLongue(jour)}`
+}

@@ -2,7 +2,7 @@ import {
   CSI, DEBOURS, DECILES, DMTO, EMOLUMENTS_PARTAGE, HCSF, IRA, LOYERS, MICRO, NUITS_RESIDENCE_PRINCIPALE, PARTAGE, PLUS_VALUE, PTZ, RENOVATION,
   RENTE_IMPOSABLE, SURVIE, TVA, VALEUR_VERTE, DPE, type Dpe, type Menage, type Zone,
 } from './baremes'
-import { amortissement, capaciteEmprunt, commissionNette, emoluments, fraisNotaire, mensualite, plusValue, prixMaximum, type NotaireOptions, type PlusValueEntree } from './moteurs'
+import { amortissement, capaciteEmprunt, commissionNette, emoluments, fraisNotaire, mensualite, plusValue, prixMaximum, venteImposable, type NotaireOptions, type PlusValueEntree } from './moteurs'
 
 const pct = (base: number, taux: number) => (base * taux) / 100
 const somme = (l: number[]) => l.reduce((a, b) => a + b, 0)
@@ -71,17 +71,18 @@ export function soldeVente(e: {
   tauxPret: number
   exonereIndemnite: boolean
   autresFrais: number
+  /** Diagnostics payés par le vendeur : ils réduisent aussi la plus-value. */
+  diagnostics: number
   plusValue: Omit<PlusValueEntree, 'prixVente' | 'fraisVente'>
 }) {
   const honoraires = pct(e.prix, e.honoraires)
   const indemnite = e.exonereIndemnite ? 0 : indemniteAnticipee(e.capitalDu, e.tauxPret)
   const impot = plusValue({
     ...e.plusValue,
-    prixVente: e.chargeAcquereur ? e.prix - honoraires : e.prix,
-    fraisVente: e.chargeAcquereur ? 0 : honoraires,
+    ...venteImposable(e.prix, e.honoraires, e.chargeAcquereur, e.diagnostics),
   }).total
   const net = e.prix - honoraires
-  return { honoraires, net, indemnite, impot, solde: net - e.capitalDu - indemnite - impot - e.autresFrais }
+  return { honoraires, net, indemnite, impot, solde: net - e.capitalDu - indemnite - impot - e.diagnostics - e.autresFrais }
 }
 
 /* ---------- Acheter ou louer ---------- */

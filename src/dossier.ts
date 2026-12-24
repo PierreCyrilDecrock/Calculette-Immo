@@ -1,12 +1,12 @@
 import type { Dpe, Menage, Zone } from './calc/baremes'
 import type { LogementPTZ, Sexe, TvaRevente } from './calc/projets'
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useContext } from 'react'
 
-/** Un seul dossier pour toute l'application : un chiffre saisi une fois suit d'une calculette à l'autre. */
+/** Les valeurs de départ, qui servent d'exemple. Un chiffre saisi une fois suit d'une calculette à l'autre. */
 export const DEFAUT = {
   prix: 320_000, honoraires: 5, chargeAcquereur: false, sens: 'prix' as 'prix' | 'net',
   // plus-value
-  achat: 210_000, annees: 12, cedants: 2, residencePrincipale: false, fraisVente: 0,
+  achat: 210_000, annees: 12, cedants: 2, residencePrincipale: false, diagnostics: 0,
   acquisitionReelle: false, fraisAcquisition: 16_000, travauxReels: false, travauxVendeur: 20_000,
   // attente
   mois: 6, evolution: -3, interets: 350, chargesMois: 180, fonciere: 1_400,
@@ -31,7 +31,7 @@ export const DEFAUT = {
   revenuFiscal: 34_000, personnes: 3, zone: 'B1' as Zone, logementPTZ: 'collectif' as LogementPTZ, prixPTZ: 230_000, travauxPTZ: 60_000, idf: false,
   ecartTaux: 0.5,
   // prêt relais
-  prixNouveau: 350_000, quotiteRelais: 65, tauxRelais: 4.6, moisRelais: 12, franchiseTotale: false,
+  prixActuel: 320_000, prixNouveau: 350_000, quotiteRelais: 65, tauxRelais: 4.6, moisRelais: 12, franchiseTotale: false,
   // travaux et DPE
   travauxDpe: 45_000, dpeActuel: 'F' as Dpe, dpeVise: 'C' as Dpe,
   // comparatif fiscal
@@ -51,32 +51,11 @@ export const DEFAUT = {
 export type Dossier = typeof DEFAUT
 export type Modifier = (m: Partial<Dossier>) => void
 
-const CLE = 'calculette-immo:dossier'
-
-function lire(): Dossier {
-  try {
-    const sauve = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Record<string, unknown>
-    // Ancienne valeur de départ de la garantie, remplacée après vérification de la source.
-    if (sauve.garantie === 1.2) delete sauve.garantie
-    // On ne garde que les champs connus et du bon type, pour survivre aux changements de version.
-    const valides = Object.entries(sauve).filter(([k, v]) => k in DEFAUT && typeof v === typeof DEFAUT[k as keyof Dossier])
-    return { ...DEFAUT, ...Object.fromEntries(valides) }
-  } catch {
-    return DEFAUT
-  }
-}
-
-export function useDossierRacine() {
-  const [d, setD] = useState(lire)
-  const modifier = useCallback<Modifier>((m) => setD((avant) => ({ ...avant, ...m })), [])
-  useEffect(() => {
-    try {
-      // Seuls les champs modifiés sont gardés : une valeur de départ corrigée profite ainsi à tous.
-      localStorage.setItem(CLE, JSON.stringify(Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== DEFAUT[k as keyof Dossier]))))
-    } catch { /* stockage indisponible : l'application fonctionne sans mémoire */ }
-  }, [d])
-  return { d, modifier }
-}
-
-export const DossierContexte = createContext<{ d: Dossier; modifier: Modifier } | null>(null)
+/** Lu et modifié par toutes les calculettes, avec ou sans client ouvert. */
+export const DossierContexte = createContext<{
+  d: Dossier
+  modifier: Modifier
+  /** Rend leur valeur de départ à ces champs. */
+  effacer: (cles: (keyof Dossier)[]) => void
+} | null>(null)
 export const useDossier = () => useContext(DossierContexte)!

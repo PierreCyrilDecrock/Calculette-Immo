@@ -27,10 +27,12 @@ interface CurseurProps {
   limite?: number
   aide?: ReactNode
   info?: CleSource
+  /** Rien n'a encore été saisi : on n'affiche pas la valeur de départ. */
+  vide?: boolean
 }
 
 /** Bouton plus ou moins : un appui avance d'un pas, un appui prolongé fait défiler. */
-function Pas({ sens, label, onPas, disabled }: { sens: 1 | -1; label: string; onPas: () => void; disabled: boolean }) {
+export function Pas({ sens, label, onPas, disabled }: { sens: 1 | -1; label: string; onPas: () => void; disabled: boolean }) {
   const action = useRef(onPas)
   const minuteur = useRef(0)
   const repete = useRef(false)
@@ -70,10 +72,10 @@ function Pas({ sens, label, onPas, disabled }: { sens: 1 | -1; label: string; on
   )
 }
 
-export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€', limite = max, aide, info }: CurseurProps) {
+export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€', limite = max, aide, info, vide }: CurseurProps) {
   const id = useId()
   const [brouillon, setBrouillon] = useState<string | null>(null)
-  const position = ((Math.min(max, Math.max(min, valeur)) - min) / (max - min)) * 100
+  const position = vide ? 0 : ((Math.min(max, Math.max(min, valeur)) - min) / (max - min)) * 100
   const borne = (n: number) => Math.min(limite, Math.max(min, n))
 
   const saisir = (texte: string) => {
@@ -103,13 +105,14 @@ export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€',
             type="text"
             inputMode={min < 0 ? 'text' : 'decimal'}
             autoComplete="off"
-            value={brouillon ?? nombre(arrondi)}
-            size={Math.max(2, (brouillon ?? nombre(arrondi)).length)}
+            value={brouillon ?? (vide ? '' : nombre(arrondi))}
+            placeholder={vide ? 'À saisir' : undefined}
+            size={vide ? 7 : Math.max(2, (brouillon ?? nombre(arrondi)).length)}
             onFocus={(e) => {
               // Le texte brut doit être en place et sélectionné avant la première frappe,
               // sinon elle s'ajoute à l'ancienne valeur au lieu de la remplacer.
               const champ = e.currentTarget
-              const brut = String(arrondi).replace('.', ',')
+              const brut = vide ? '' : String(arrondi).replace('.', ',')
               flushSync(() => setBrouillon(brut))
               champ.select()
               // Safari sur iPhone annule la sélection en fin d'appui : on la repose si rien n'a été saisi.
@@ -127,11 +130,11 @@ export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€',
       <input
         type="range"
         aria-label={`${label}, curseur`}
-        aria-valuetext={`${nombre(arrondi)} ${unite}`}
+        aria-valuetext={vide ? 'À saisir' : `${nombre(arrondi)} ${unite}`}
         min={min}
         max={max}
         step={pas}
-        value={valeur}
+        value={vide ? min : valeur}
         style={{ '--p': `${position}%` } as CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
       />
@@ -150,11 +153,11 @@ export function Choix<T extends string | number>({ label, valeur, options, onCha
   onChange: (v: T) => void
 }) {
   const nom = useId()
-  const rang = Math.max(0, options.findIndex(([v]) => v === valeur))
+  const rang = options.findIndex(([v]) => v === valeur)
   return (
     <fieldset className="champ">
       <legend>{label}{info && <Info cle={info} />}</legend>
-      <div className="choix" style={{ '--n': options.length, '--i': rang } as CSSProperties}>
+      <div className={rang < 0 ? 'choix aucun' : 'choix'} style={{ '--n': options.length, '--i': rang } as CSSProperties}>
         {options.map(([v, texte]) => (
           <label key={v}>
             <input type="radio" name={nom} checked={v === valeur} onChange={() => onChange(v)} />

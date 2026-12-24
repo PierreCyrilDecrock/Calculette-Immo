@@ -62,7 +62,7 @@ describe('impact du prix affiché', () => {
 
 describe('solde après vente', () => {
   const pv = { prixAchat: 200_000, annees: 10, cedants: 1, residencePrincipale: true, fraisAcquisition: null, travaux: null }
-  const e = { prix: 300_000, honoraires: 5, chargeAcquereur: false, capitalDu: 100_000, tauxPret: 2, exonereIndemnite: false, autresFrais: 1_000, plusValue: pv }
+  const e = { prix: 300_000, honoraires: 5, chargeAcquereur: false, capitalDu: 100_000, tauxPret: 2, exonereIndemnite: false, autresFrais: 1_000, diagnostics: 0, plusValue: pv }
   it('retient la plus petite des deux limites de l’indemnité', () => {
     expect(p.indemniteAnticipee(100_000, 2)).toBeCloseTo(1_000)
     expect(p.indemniteAnticipee(100_000, 7)).toBeCloseTo(3_000)
@@ -70,6 +70,7 @@ describe('solde après vente', () => {
   it('suit le calcul fait à la main', () => {
     expect(p.soldeVente(e).solde).toBeCloseTo(300_000 - 15_000 - 100_000 - 1_000 - 1_000)
     expect(p.soldeVente({ ...e, exonereIndemnite: true }).indemnite).toBe(0)
+    expect(p.soldeVente({ ...e, diagnostics: 400 }).solde).toBeCloseTo(p.soldeVente(e).solde - 400)
   })
   it('donne le même impôt que les honoraires soient payés par le vendeur ou par l’acquéreur', () => {
     const taxe = { ...e, plusValue: { ...pv, residencePrincipale: false } }

@@ -28,6 +28,30 @@ const Arbre = ({ x, r = 20 }: { x: number; r?: number }) => (
   </g>
 )
 
+function Maison({ panneau = true }: { panneau?: boolean }) {
+  return (
+    <>
+        <rect x="462" y="120" width="13" height="34" fill={INK} />
+        <rect x="412" y="166" width="86" height="82" className="b-vendeur" />
+        <rect x="478" y="166" width="20" height="82" className="ombre" />
+        <path d="M402 170l53-46 53 46z" fill={INK} />
+        <Fenetres x={422} y={178} cols={2} rangs={1} l={18} h={20} dx={42} graine={2} />
+        <rect x="446" y="210" width="18" height="38" rx="2" fill={INK} /><circle cx="460" cy="230" r="1.6" className="b-activite" />
+        {panneau && (
+          <>
+          <path d="M394 248v-46h2.500" stroke={INK} strokeWidth="3" fill="none" />
+          <g className="panneau"><rect x="378" y="196" width="36" height="22" rx="2" className="b-panneau" /><text x="396" y="205.500" textAnchor="middle">À</text><text x="396" y="214" textAnchor="middle">VENDRE</text></g>
+          </>
+        )}
+    </>
+  )
+}
+
+/** La maison seule, pour la présentation au client. */
+export const MaisonAVendre = ({ panneau }: { panneau: boolean }) => (
+  <svg className="maison" viewBox="352 106 178 142" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Maison panneau={panneau} /></svg>
+)
+
 /** Silhouettes de la ville, de part et d'autre de la rue. */
 const FOND = [-20, 40, 104, 160, 214, 280, 330, 392, 450, 508, 566, 630, 690, 742, 806, 868, 920, 980, 1040, 1104, 1160]
 
@@ -55,14 +79,7 @@ export function Rue({ onChoix }: { onChoix: (c: Categorie) => void }) {
 
       {/* Vendeurs : la maison à vendre */}
       <g className="batiment" onClick={() => onChoix('vendeur')} style={{ animationDelay: '.05s' }}>
-        <rect x="462" y="120" width="13" height="34" fill={INK} />
-        <rect x="412" y="166" width="86" height="82" className="b-vendeur" />
-        <rect x="478" y="166" width="20" height="82" className="ombre" />
-        <path d="M402 170l53-46 53 46z" fill={INK} />
-        <Fenetres x={422} y={178} cols={2} rangs={1} l={18} h={20} dx={42} graine={2} />
-        <rect x="446" y="210" width="18" height="38" rx="2" fill={INK} /><circle cx="460" cy="230" r="1.6" className="b-activite" />
-        <path d="M394 248v-46h2.500" stroke={INK} strokeWidth="3" fill="none" />
-        <g className="panneau"><rect x="378" y="196" width="36" height="22" rx="2" className="b-panneau" /><text x="396" y="205.500" textAnchor="middle">À</text><text x="396" y="214" textAnchor="middle">VENDRE</text></g>
+        <Maison />
       </g>
 
       {/* Acheteurs : l'immeuble haussmannien */}
