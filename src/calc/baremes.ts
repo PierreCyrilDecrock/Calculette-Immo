@@ -48,7 +48,8 @@ export const PLUS_VALUE = {
 /** Règles du Haut Conseil de stabilité financière : assurance comprise. */
 export const HCSF = { effortMax: 35, dureeMax: 25 }
 
-/** Taux moyens relevés par Meilleurtaux en décembre 2026, hors assurance. */
+/** Taux moyens relevés par Meilleurtaux, hors assurance, et jour du relevé. Chacun peut les actualiser dans l'application. */
+export const TAUX_RELEVES_LE = '2026-12-24'
 export const TAUX_MOYENS: Record<number, number> = { 15: 3.55, 20: 3.8, 25: 3.9 }
 
 /** Agent commercial en micro-entreprise (BNC, régime général), taux 2026. */

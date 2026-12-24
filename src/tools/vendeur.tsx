@@ -1,4 +1,4 @@
-import { coutAttente, fraisNotaire, netVendeur, plusValue, prixDepuisNet } from '../calc/moteurs'
+import { coutAttente, fraisNotaire, netVendeur, plusValue, prixDepuisNet, venteImposable } from '../calc/moteurs'
 import { useDossier, type Dossier } from '../dossier'
 import { eur, nombre, pourcent } from '../format'
 import { Bascule, Choix, Curseur, Plus } from '../ui/champs'
@@ -88,7 +88,7 @@ export const outilNet: Outil = {
 
 const pv = (d: Dossier, annees = d.annees) =>
   plusValue({
-    prixVente: d.prix, fraisVente: d.fraisVente, prixAchat: d.achat, annees, cedants: d.cedants,
+    ...venteImposable(d.prix, d.honoraires, d.chargeAcquereur, d.diagnostics), prixAchat: d.achat, annees, cedants: d.cedants,
     residencePrincipale: d.residencePrincipale,
     fraisAcquisition: d.acquisitionReelle ? d.fraisAcquisition : null,
     travaux: d.travauxReels ? d.travauxVendeur : null,
@@ -102,9 +102,11 @@ function ChampsPV() {
       <Prix label="Prix de vente" />
       <Curseur label="Prix d'achat" valeur={d.achat} onChange={(achat) => modifier({ achat })} min={0} max={1_000_000} limite={20_000_000} pas={1_000} />
       <Curseur label="Années de détention" valeur={d.annees} onChange={(a) => modifier({ annees: Math.floor(a) })} min={0} max={35} limite={99} pas={1} unite="ans" aide="Années complètes, de l'acte d'achat à l'acte de vente" />
+      <Curseur label="Honoraires" valeur={d.honoraires} onChange={(honoraires) => modifier({ honoraires })} min={0} max={12} limite={20} pas={0.1} unite="%" aide="Déduits du prix de vente, ils réduisent l'impôt" />
       <Plus titre="Frais, travaux et nombre de vendeurs">
+        <Choix label="Honoraires payés par" valeur={d.chargeAcquereur ? 1 : 0} onChange={(c) => modifier({ chargeAcquereur: c === 1 })} options={[[0, 'le vendeur'], [1, "l'acquéreur"]]} />
         <Curseur label="Nombre de vendeurs" valeur={d.cedants} onChange={(c) => modifier({ cedants: Math.max(1, Math.round(c)) })} min={1} max={6} limite={20} pas={1} unite="" aide="La surtaxe s'apprécie pour chaque vendeur" />
-        <Curseur label="Honoraires et diagnostics payés par le vendeur" valeur={d.fraisVente} onChange={(fraisVente) => modifier({ fraisVente })} min={0} max={60_000} limite={2_000_000} pas={500} />
+        <Curseur label="Diagnostics payés par le vendeur" valeur={d.diagnostics} onChange={(diagnostics) => modifier({ diagnostics })} min={0} max={3_000} limite={100_000} pas={50} />
         <Choix label="Frais d'achat" info="forfaitsPV" valeur={d.acquisitionReelle ? 1 : 0} onChange={(c) => modifier({ acquisitionReelle: c === 1 })} options={[[0, 'Forfait 7,5 %'], [1, 'Montant réel']]} />
         {d.acquisitionReelle && <Curseur label="Frais d'achat réels" valeur={d.fraisAcquisition} onChange={(fraisAcquisition) => modifier({ fraisAcquisition })} min={0} max={100_000} limite={2_000_000} pas={500} />}
         <Choix label="Travaux" info="forfaitsPV" valeur={d.travauxReels ? 1 : 0} onChange={(c) => modifier({ travauxReels: c === 1 })} options={[[0, 'Forfait 15 %'], [1, 'Factures']]} />
@@ -146,7 +148,7 @@ export const outilPV: Outil = {
   titre: 'Plus-value',
   accroche: "L'impôt, et ce que change une année de plus",
   categorie: 'vendeur',
-  cles: ['prix', 'achat', 'annees', 'cedants', 'residencePrincipale', 'fraisVente', 'acquisitionReelle', 'fraisAcquisition', 'travauxReels', 'travauxVendeur'],
+  cles: ['prix', 'achat', 'annees', 'cedants', 'residencePrincipale', 'honoraires', 'chargeAcquereur', 'diagnostics', 'acquisitionReelle', 'fraisAcquisition', 'travauxReels', 'travauxVendeur'],
   resultat: (d) => {
     const r = pv(d)
     const gain = r.total - pv(d, d.annees + 1).total
@@ -165,7 +167,7 @@ export const outilPV: Outil = {
               : "Attendre un an de plus ne réduirait pas l'impôt.",
       faits: [
         { nom: 'Plus-value brute', valeur: eur(r.brute) },
-        { nom: 'Prix de vente après impôt', valeur: eur(d.prix - d.fraisVente - r.total) },
+        { nom: 'Net vendeur après impôt', valeur: eur(vente(d).net - d.diagnostics - r.total) },
         { nom: 'Part du prix de vente', valeur: pourcent((r.total / d.prix) * 100) },
       ],
     }
@@ -179,7 +181,7 @@ export const outilPV: Outil = {
 
 /* ---------- Coût de l'attente ---------- */
 
-const attente = (d: Dossier, mois = d.mois) =>
+export const attente = (d: Dossier, mois = d.mois) =>
   coutAttente({ prix: d.prix, evolutionAnnuelle: d.evolution, interets: d.interets, charges: d.chargesMois, fonciere: d.fonciere }, mois)
 
 function ChampsAttente() {

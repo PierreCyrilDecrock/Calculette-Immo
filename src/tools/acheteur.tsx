@@ -1,5 +1,6 @@
 import { HCSF } from '../calc/baremes'
-import { amortissement, budgetTotal, capaciteEmprunt, ecartNegociation, fraisNotaire, mensualite, prixMaximum } from '../calc/moteurs'
+import { amortissement, capaciteEmprunt, ecartNegociation, fraisNotaire, mensualite, prixMaximum } from '../calc/moteurs'
+import { budget, notaire } from '../budget'
 import { useDossier, type Dossier } from '../dossier'
 import { eur, eurCents, eurCourt, nombre, pourcent } from '../format'
 import { Bascule, Curseur, Plus } from '../ui/champs'
@@ -8,11 +9,9 @@ import { Anneau, Cascade, Colonnes, Jauge, Legende, Tableau, type Etape } from '
 import { Apport, Assurance, Departement, NeufPrimo, Pret, Prix } from './communs'
 import type { Outil } from './type'
 
-const notaire = (d: Dossier) => ({ dept: d.dept, neuf: d.neuf, primo: d.primo, mobilier: d.mobilier })
-
 /* ---------- Capacité d'emprunt ---------- */
 
-const capacite = (d: Dossier, duree = d.duree) => {
+export const capacite = (d: Dossier, duree = d.duree) => {
   const c = capaciteEmprunt(d.revenus, d.credits, d.taux, duree, d.assurance)
   return { ...c, prix: prixMaximum(c.capital + d.apport, { ...notaire(d), mobilier: 0 }) }
 }
@@ -206,9 +205,6 @@ export const outilNotaire: Outil = {
 }
 
 /* ---------- Budget total ---------- */
-
-const budget = (d: Dossier) =>
-  budgetTotal({ ...notaire(d), prix: d.prix, honorairesPct: d.honoraires, chargeAcquereur: d.chargeAcquereur, travaux: d.travauxAchat, garantiePct: d.garantie, dossier: d.fraisDossier, apport: d.apport })
 
 function ChampsBudget() {
   const { d, modifier } = useDossier()

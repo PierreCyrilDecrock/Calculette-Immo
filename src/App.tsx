@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { flushSync } from 'react-dom'
 import { AffichageContexte, useAffichage, useAffichageRacine } from './affichage'
 import { VERIFIE_LE } from './calc/baremes'
 import { SOURCES } from './calc/sources'
-import { DEFAUT, DossierContexte, useDossier, useDossierRacine, type Dossier } from './dossier'
+import { initiales, nomClient } from './donnees'
+import { DossierContexte, useDossier, type Dossier } from './dossier'
+import { EtatContexte, useEtat, useEtatRacine } from './etat'
+import { estPrete, FAMILLE, manquants, nomsManquants } from './fiche'
 import { pluriel } from './format'
+import { Baremes, Taux } from './pages/Baremes'
+import { Clients } from './pages/Clients'
+import { Fiche } from './pages/Fiche'
+import { Pdf } from './pages/Pdf'
+import { Presentation } from './pages/Presentation'
+import { Profil } from './pages/Profil'
 import { Reglages } from './Reglages'
 import { Rue } from './Rue'
 import { OUTILS } from './tools'
@@ -14,10 +23,20 @@ import { Compteur } from './ui/champs'
 import { Info } from './ui/Info'
 
 const REGLAGES = 'reglages'
-type Ecran = Outil | typeof REGLAGES | null
+const PAGES: Record<string, { titre: string; Page: ComponentType }> = {
+  [REGLAGES]: { titre: 'Réglages', Page: Reglages },
+  clients: { titre: 'Mes clients', Page: Clients },
+  fiche: { titre: 'Fiche client', Page: Fiche },
+  presenter: { titre: 'Présentation', Page: Presentation },
+  pdf: { titre: 'PDF pour le client', Page: Pdf },
+  profil: { titre: 'Mon profil', Page: Profil },
+  baremes: { titre: 'Taux et barèmes', Page: Baremes },
+  taux: { titre: 'Taux du crédit', Page: Taux },
+}
+type Ecran = Outil | string | null
 const ecranCourant = (): Ecran => {
   const id = location.hash.slice(1)
-  return id === REGLAGES ? REGLAGES : OUTILS.find((o) => o.id === id) ?? null
+  return Object.hasOwn(PAGES, id) ? id : OUTILS.find((o) => o.id === id) ?? null
 }
 
 /** Change d'écran avec une transition fluide quand le navigateur le permet. */
@@ -28,7 +47,7 @@ function transition(maj: () => void) {
 }
 
 export function App() {
-  const racine = useDossierRacine()
+  const { dossier, etat } = useEtatRacine()
   const affichage = useAffichageRacine()
   const [ecran, setEcran] = useState(ecranCourant)
   const defilement = useRef(0)
@@ -50,16 +69,27 @@ export function App() {
   // L'accueil retrouve sa position ; les autres écrans s'ouvrent toujours en haut.
   useEffect(() => {
     scrollTo({ top: ecran ? 0 : defilement.current, behavior: 'instant' })
-    const titre = ecran === REGLAGES ? 'Réglages' : ecran?.titre
+    const titre = typeof ecran === 'string' ? PAGES[ecran].titre : ecran?.titre
     document.title = titre ? `${titre} · Calculette Immo` : 'Calculette Immo'
   }, [ecran])
 
+  // Avec un client ouvert, le PDF est chargé d'avance : il se crée même sans réseau.
+  const avecClient = etat.client !== null
+  useEffect(() => {
+    if (!avecClient) return
+    const t = setTimeout(() => { import('./pdf/document').catch(() => {}) }, 3_000)
+    return () => clearTimeout(t)
+  }, [avecClient])
+
+  const Vue = typeof ecran === 'string' ? PAGES[ecran].Page : null
   return (
-    <DossierContexte.Provider value={racine}>
-      <AffichageContexte.Provider value={affichage}>
-        {ecran === REGLAGES ? <Reglages /> : ecran ? <Page key={ecran.id} outil={ecran} /> : <Accueil />}
-      </AffichageContexte.Provider>
-    </DossierContexte.Provider>
+    <EtatContexte.Provider value={etat}>
+      <DossierContexte.Provider value={dossier}>
+        <AffichageContexte.Provider value={affichage}>
+          {Vue ? <Vue /> : ecran ? <Page key={(ecran as Outil).id} outil={ecran as Outil} /> : <Accueil />}
+        </AffichageContexte.Provider>
+      </DossierContexte.Provider>
+    </EtatContexte.Provider>
   )
 }
 
@@ -67,7 +97,10 @@ const sansAccent = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,
 
 export function Accueil() {
   const { d } = useDossier()
+  const { client, saisi } = useEtat()
   const { masquees } = useAffichage()
+  // La famille du client en cours passe en premier.
+  const familles = client ? [...CATEGORIES].sort((a, b) => Number(b.id === FAMILLE[client.projet]) - Number(a.id === FAMILLE[client.projet])) : CATEGORIES
   const affichees = OUTILS.filter((o) => !masquees.includes(o.id))
   const [recherche, setRecherche] = useState('')
   const filtre = sansAccent(recherche.trim())
@@ -84,8 +117,17 @@ export function Accueil() {
         <div className="page">
           <a className="acces" href={`#${REGLAGES}`} aria-label="Réglages"><Curseurs /></a>
           <p className="marque"><Logo />Calculette Immo</p>
-          <h1>Que <span style={{ whiteSpace: 'nowrap' }}>voulez-vous</span> chiffrer&nbsp;?</h1>
+          {client ? (
+            <>
+              <h1 className="sr">Calculettes de {nomClient(client)}</h1>
+              <div className="client">
+                <a href="#fiche"><i aria-hidden="true">{initiales(client)}</i><span><small>Client en cours</small><b>{nomClient(client)}</b></span></a>
+                <a className="lien" href="#clients">Changer</a>
+              </div>
+            </>
+          ) : <h1>Que <span style={{ whiteSpace: 'nowrap' }}>voulez-vous</span> chiffrer&nbsp;?</h1>}
           <input id="recherche" type="search" placeholder="Net vendeur, notaire, mensualité…" aria-label="Chercher une calculette" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+          {!client && <a className="vers-clients" href="#clients">Mes clients</a>}
         </div>
         <Rue onChoix={aller} />
         <nav className="page familles" aria-label="Familles de calculettes">
@@ -93,13 +135,19 @@ export function Accueil() {
         </nav>
       </header>
       <main className="page">
-        {CATEGORIES.map((c) => {
+        {client && !filtre && (
+          <div className="actions">
+            <a className="bouton" href="#presenter">Présenter</a>
+            <a className="bouton clair" href="#pdf">Créer le PDF</a>
+          </div>
+        )}
+        {familles.map((c) => {
           const outils = visibles.filter((o) => o.categorie === c.id)
           return outils.length > 0 && (
             <section key={c.id} id={`famille-${c.id}`} className="famille">
               <h2>{c.nom}<small>{c.phrase}</small></h2>
               <div className="tuiles">
-                {outils.map((o) => <Tuile key={o.id} outil={o} d={d} />)}
+                {outils.map((o) => <Tuile key={o.id} outil={o} d={d} prete={!client || estPrete(o, d, saisi)} />)}
               </div>
             </section>
           )
@@ -117,27 +165,29 @@ export function Accueil() {
           </p>
         )}
         <footer>
-          <p>Vos chiffres suivent d'une calculette à l'autre et restent sur cet appareil. Au départ, ils correspondent à un exemple.</p>
-          <p>Taux et barèmes vérifiés le {VERIFIE_LE}. Estimations non contractuelles.</p>
+          <p>Vos chiffres suivent d'une calculette à l'autre et restent sur cet appareil. {client ? 'Une calculette « à compléter » attend encore des chiffres de ce client.' : 'Au départ, ils correspondent à un exemple.'}</p>
+          <p><a className="lien" href="#baremes">Taux et barèmes</a> vérifiés le {VERIFIE_LE}. Estimations non contractuelles.</p>
         </footer>
       </main>
     </>
   )
 }
 
-function Tuile({ outil, d }: { outil: Outil; d: Dossier }) {
+function Tuile({ outil, d, prete }: { outil: Outil; d: Dossier; prete: boolean }) {
   const r = outil.resultat(d)
   return (
     <a href={`#${outil.id}`} className={`tuile ${outil.categorie}`} style={{ viewTransitionName: `bloc-${outil.id}` }}>
       <h3>{outil.titre}</h3>
       <p>{outil.accroche}</p>
-      <span className="apercu"><small>{r.label}</small><b>{r.format(r.valeur)}</b></span>
+      <span className="apercu">{prete ? <><small>{r.label}</small><b>{r.format(r.valeur)}</b></> : <small>À compléter</small>}</span>
     </a>
   )
 }
 
 export function Page({ outil }: { outil: Outil }) {
-  const { d, modifier } = useDossier()
+  const { d, modifier, effacer } = useDossier()
+  const { client, saisi } = useEtat()
+  const manque = client ? manquants(outil, d, saisi) : []
   const r = outil.resultat(d)
   const bloc = useRef<HTMLElement>(null)
   const [rappel, setRappel] = useState(false)
@@ -153,7 +203,7 @@ export function Page({ outil }: { outil: Outil }) {
     return () => io.disconnect()
   }, [])
 
-  const reinitialiser = () => modifier(Object.fromEntries(outil.cles.map((c) => [c, DEFAUT[c]])) as Partial<Dossier>)
+  const confirmer = () => modifier(Object.fromEntries(outil.cles.map((c) => [c, d[c]])) as Partial<Dossier>)
 
   return (
     <div className={`outil ${outil.categorie}`}>
@@ -161,15 +211,16 @@ export function Page({ outil }: { outil: Outil }) {
       <header className="page barre">
         <a href="#" aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></a>
         <h1>{outil.titre}</h1>
-        <button type="button" onClick={reinitialiser}>Réinitialiser</button>
+        {client && outil.categorie !== 'activite' ? <a className="vers-fiche" href="#fiche">Fiche</a> : <button type="button" onClick={() => effacer(outil.cles)}>Réinitialiser</button>}
       </header>
       <main className="page plan">
         <section ref={bloc} className="bloc" style={{ viewTransitionName: `bloc-${outil.id}` }} aria-label="Résultat">
           <h2>{r.label}</h2>
           <p className="grand"><Compteur valeur={r.valeur} format={r.format} /></p>
           <p className="phrase">{r.phrase}</p>
+          {client && manque.length > 0 && <Exemple noms={nomsManquants(client.projet, manque)} onConfirmer={confirmer} />}
           <dl>{r.faits.map((f) => <div key={f.nom}><dt>{f.nom}</dt><dd>{f.valeur}</dd></div>)}</dl>
-          <Partager outil={outil} d={d} />
+          {manque.length === 0 && <Partager outil={outil} d={d} />}
         </section>
         <section className="carte visuel"><h2>{outil.titreVisuel}</h2><outil.Visuel /></section>
         <section className="carte champs"><h2>Vos chiffres</h2><outil.Champs /></section>
@@ -187,6 +238,17 @@ export function Page({ outil }: { outil: Outil }) {
     </div>
   )
 }
+
+/** Prévient que le résultat s'appuie encore sur des chiffres d'exemple. */
+const Exemple = ({ noms, onConfirmer }: { noms: string[]; onConfirmer: () => void }) => (
+  <div className="exemple">
+    <p><b>Exemple, pas encore le chiffre du client.</b> {noms.length > 0 ? `Il manque : ${noms.join(', ').toLowerCase()}.` : 'Réglez les chiffres ci-dessous.'}</p>
+    <div>
+      {noms.length > 0 && <a href="#fiche">Compléter la fiche</a>}
+      <button type="button" onClick={onConfirmer}>Les chiffres affichés sont les bons</button>
+    </div>
+  </div>
+)
 
 export function resume(outil: Outil, d: Dossier) {
   const r = outil.resultat(d)

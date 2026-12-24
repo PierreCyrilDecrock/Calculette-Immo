@@ -1,4 +1,5 @@
 import { useAffichage } from './affichage'
+import { Chevron } from './pages/Barre'
 import { OUTILS } from './tools'
 import { CATEGORIES } from './tools/type'
 import { Bascule } from './ui/champs'
@@ -14,6 +15,10 @@ export function Reglages() {
         <h1>Réglages</h1>
       </header>
       <main className="page reglages">
+        <nav className="carte" aria-label="Autres réglages">
+          <a className="vers" href="#profil"><span><b>Mon profil</b><small>Votre nom et votre logo sur les PDF</small></span><Chevron /></a>
+          <a className="vers" href="#baremes"><span><b>Taux et barèmes</b><small>Dates, sources et taux du crédit</small></span><Chevron /></a>
+        </nav>
         <header>
           <h2>Calculettes affichées</h2>
           <p>Gardez sur l'accueil celles qui vous servent. Vos chiffres sont conservés, même pour une calculette masquée.</p>

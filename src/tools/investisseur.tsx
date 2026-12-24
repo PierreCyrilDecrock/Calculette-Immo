@@ -6,7 +6,7 @@ import { Cascade, type Etape } from '../ui/graphiques'
 import { Assurance, Departement, Pret } from './communs'
 import type { Outil } from './type'
 
-const locatif = (d: Dossier) =>
+export const locatif = (d: Dossier) =>
   rentabilite({
     prix: d.prixLoc, travaux: d.travauxLoc, loyer: d.loyer, vacance: d.vacance, charges: d.chargesLoc, fonciere: d.fonciereLoc,
     gestionPct: d.gestion, apport: d.apportLoc, taux: d.taux, annees: d.duree, assurance: d.assurance,

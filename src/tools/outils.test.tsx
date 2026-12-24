@@ -11,7 +11,7 @@ import { CATEGORIES } from './type'
 beforeAll(() => vi.stubGlobal('matchMedia', () => ({ matches: true })))
 
 const rendre = (d: Dossier, noeud: React.ReactNode) =>
-  renderToStaticMarkup(<DossierContexte.Provider value={{ d, modifier: () => {} }}>{noeud}</DossierContexte.Provider>)
+  renderToStaticMarkup(<DossierContexte.Provider value={{ d, modifier: () => {}, effacer: () => {} }}>{noeud}</DossierContexte.Provider>)
 
 /** Des dossiers volontairement extrêmes : aucun ne doit produire de résultat illisible. */
 const CAS: Record<string, Partial<Dossier>> = {

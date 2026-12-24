@@ -259,7 +259,7 @@ export const outilTaux: Outil = {
 
 const relais = (d: Dossier) =>
   pretRelais({
-    valeur: d.prix, honoraires: d.honoraires, capitalDu: d.capitalDu, mensualiteActuelle: d.capitalDu > 0 ? d.mensualiteActuelle : 0, quotite: d.quotiteRelais,
+    valeur: d.prixActuel, honoraires: d.honoraires, capitalDu: d.capitalDu, mensualiteActuelle: d.capitalDu > 0 ? d.mensualiteActuelle : 0, quotite: d.quotiteRelais,
     tauxRelais: d.tauxRelais, mois: d.moisRelais, franchiseTotale: d.franchiseTotale, prixNouveau: d.prixNouveau, notaire: notaire(d),
     apport: d.apport, taux: d.taux, annees: d.duree, assurance: d.assurance,
   })
@@ -268,7 +268,7 @@ function ChampsRelais() {
   const { d, modifier } = useDossier()
   return (
     <>
-      <Prix label="Prix de vente du bien actuel" />
+      <Curseur label="Prix de vente du bien actuel" valeur={d.prixActuel} onChange={(prixActuel) => modifier({ prixActuel })} min={50_000} max={1_000_000} limite={20_000_000} pas={1_000} />
       <Curseur label="Capital restant dû" valeur={d.capitalDu} onChange={(capitalDu) => modifier({ capitalDu })} min={0} max={800_000} limite={20_000_000} pas={1_000} />
       {d.capitalDu > 0 && <Curseur label="Mensualité actuelle" valeur={d.mensualiteActuelle} onChange={(mensualiteActuelle) => modifier({ mensualiteActuelle })} min={0} max={4_000} limite={100_000} pas={10} unite="€ / mois" />}
       <Curseur label="Prix du nouveau bien" valeur={d.prixNouveau} onChange={(prixNouveau) => modifier({ prixNouveau })} min={50_000} max={1_200_000} limite={20_000_000} pas={1_000} />
@@ -318,7 +318,7 @@ function VisuelRelais() {
         <div><dt>Nouveau prêt</dt><dd>{eur(r.nouveauPret)}</dd></div>
         <div><dt>Prix de vente minimum pour tout rembourser</dt><dd>{eur(r.prixPlancher)}</dd></div>
       </dl>
-      {r.resteApresVente < 0 && <p className="alerte"><b>Attention.</b> À {eur(d.prix)}, la vente ne rembourse pas les deux prêts : il manque {eur(-r.resteApresVente)}.</p>}
+      {r.resteApresVente < 0 && <p className="alerte"><b>Attention.</b> À {eur(d.prixActuel)}, la vente ne rembourse pas les deux prêts : il manque {eur(-r.resteApresVente)}.</p>}
     </>
   )
 }
@@ -328,7 +328,7 @@ export const outilRelais: Outil = {
   titre: 'Prêt relais',
   accroche: 'Acheter avant d’avoir vendu',
   categorie: 'acheteur',
-  cles: ['prix', 'capitalDu', 'mensualiteActuelle', 'prixNouveau', 'apport', 'quotiteRelais', 'franchiseTotale', 'moisRelais', 'tauxRelais', 'taux', 'duree', 'assurance', 'revenus', 'honoraires', 'dept', 'neuf', 'primo'],
+  cles: ['prixActuel', 'capitalDu', 'mensualiteActuelle', 'prixNouveau', 'apport', 'quotiteRelais', 'franchiseTotale', 'moisRelais', 'tauxRelais', 'taux', 'duree', 'assurance', 'revenus', 'honoraires', 'dept', 'neuf', 'primo'],
   resultat: (d) => {
     const r = relais(d)
     return {
@@ -336,8 +336,8 @@ export const outilRelais: Outil = {
       valeur: r.transition,
       format: eur,
       phrase: r.resteApresVente >= 0
-        ? `Une fois votre bien vendu ${eur(d.prix)}, il vous reste ${eur(r.resteApresVente)} et une mensualité de ${eur(r.nouveauMois)}.`
-        : `Une fois votre bien vendu ${eur(d.prix)}, il manque ${eur(-r.resteApresVente)} pour rembourser les prêts.`,
+        ? `Une fois votre bien vendu ${eur(d.prixActuel)}, il vous reste ${eur(r.resteApresVente)} et une mensualité de ${eur(r.nouveauMois)}.`
+        : `Une fois votre bien vendu ${eur(d.prixActuel)}, il manque ${eur(-r.resteApresVente)} pour rembourser les prêts.`,
       faits: [
         { nom: 'Montant du relais', valeur: eur(r.relais) },
         { nom: 'Nouveau prêt', valeur: eur(r.nouveauPret) },
