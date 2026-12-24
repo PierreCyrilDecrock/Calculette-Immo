@@ -103,7 +103,7 @@ export const outilEstimation: Outil = {
 /* ---------- Impact du prix affiché ---------- */
 
 const financement = (d: Dossier) => ({ apport: d.apport, taux: d.taux, annees: d.duree, assurance: d.assurance, notaire: { dept: d.dept, neuf: false, primo: false, mobilier: 0 } })
-const impact = (d: Dossier) => impactPrix(d.prix, d.prixCompare, d.menage, financement(d))
+export const impact = (d: Dossier) => impactPrix(d.prix, d.prixCompare, d.menage, financement(d))
 const MENAGES: Record<Menage, string> = { tous: 'ménages', seul: 'personnes seules', couple: 'couples sans enfant', famille: 'couples avec enfants' }
 const part = (n: number) => `${nombre(Math.round(n * 10) / 10)}\u00a0%`
 
@@ -169,7 +169,7 @@ export const outilImpact: Outil = {
   },
   Champs: ChampsImpact,
   Visuel: VisuelImpact,
-  sources: ['revenusMenages', 'effort', 'tauxCredit', 'assurance'],
+  sources: ['revenusMenages', 'effort', 'tauxCredit', 'assurance', 'droits', 'emoluments'],
   titreVisuel: 'Plus le prix monte, plus la salle se vide',
   note: "Ordre de grandeur national, pas un comptage d'acheteurs sur votre secteur. L'Insee publie des revenus après impôt et avec les prestations sociales ; les banques retiennent plutôt le revenu avant impôt. Au-delà du neuvième décile, la répartition est extrapolée. Tous les foyers sont supposés avoir le même apport et aucun autre crédit. Hors garantie du prêt et frais de dossier.",
 }

@@ -111,7 +111,7 @@ export const outilFiscal: Outil = {
   },
   Champs: ChampsFiscal,
   Visuel: VisuelFiscal,
-  sources: ['locationNue', 'locationMeublee', 'prelevementsSociaux', 'societe', 'amortissement'],
+  sources: ['locationNue', 'locationMeublee', 'prelevementsSociaux', 'societe', 'amortissement', 'droits', 'emoluments', 'tauxCredit'],
   titreVisuel: 'Ce que chaque régime vous laisse',
   note: `Comparaison sur ${PERIODE} ans, hors revente, aux règles des revenus 2026. L'amortissement est simplifié : ${LOYERS.amortissement.terrain} % de terrain, immeuble sur ${LOYERS.amortissement.immeuble} ans, travaux sur ${LOYERS.amortissement.travaux} ans, meubles sur ${LOYERS.amortissement.meubles} ans. Les travaux sont supposés déductibles. Le prix des meubles est réparti sur la période. Une SCI à l'impôt sur le revenu suit les règles de la location nue. Les dispositifs d'aide au bailleur, comme le statut Jeanbrun, ne sont pas comptés. À confirmer avec un expert-comptable.`,
 }
@@ -278,7 +278,7 @@ export const outilRevente: Outil = {
   },
   Champs: ChampsRevente,
   Visuel: VisuelRevente,
-  sources: ['marchand', 'tvaMarge', 'tvaTravaux', 'emoluments', 'impotPV'],
+  sources: ['marchand', 'tvaMarge', 'tvaTravaux', 'droits', 'emoluments', 'impotPV'],
   titreVisuel: 'Du prix de revente à la marge',
   note: "Pour un marchand de biens, la marge s'entend avant impôt sur les bénéfices et cotisations. Pour un particulier, l'impôt sur la plus-value est déduit, en supposant des travaux réalisés par des entreprises et déductibles ; des reventes répétées peuvent être requalifiées en activité professionnelle. Le régime de TVA est à valider avec le notaire.",
 }

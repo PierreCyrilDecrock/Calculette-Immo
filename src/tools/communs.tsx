@@ -37,6 +37,23 @@ export function AutresCas() {
   )
 }
 
+/** Ce que le bien coûte à son propriétaire tant qu'il n'est pas vendu. */
+export function DepensesVendeur() {
+  const { d, modifier } = useDossier()
+  return (
+    <>
+      <Curseur label="Intérêts et assurance du crédit" valeur={d.interets} onChange={(interets) => modifier({ interets })} min={0} max={2_000} limite={20_000} pas={10} unite="€ / mois" aide="Sans le capital remboursé, qui reste acquis au vendeur" />
+      <Curseur label="Charges et entretien" valeur={d.chargesMois} onChange={(chargesMois) => modifier({ chargesMois })} min={0} max={1_000} limite={10_000} pas={10} unite="€ / mois" />
+      <Curseur label="Taxe foncière" valeur={d.fonciere} onChange={(fonciere) => modifier({ fonciere })} min={0} max={6_000} limite={50_000} pas={50} unite="€ / an" />
+    </>
+  )
+}
+
+export const Honoraires = () => {
+  const { d, modifier } = useDossier()
+  return <Curseur label="Honoraires" valeur={d.honoraires} onChange={(honoraires) => modifier({ honoraires })} min={0} max={12} limite={20} pas={0.1} unite="%" />
+}
+
 export const Apport = () => {
   const { d, modifier } = useDossier()
   return <Curseur label="Apport" valeur={d.apport} onChange={(apport) => modifier({ apport })} min={0} max={300_000} limite={20_000_000} pas={1_000} />

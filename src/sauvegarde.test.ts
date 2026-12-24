@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { lireClients, MARCHE_DEFAUT, nouveauClient, PROFIL_VIDE, type Client } from './donnees'
+import { DEFAUT } from './dossier'
 import {
   aSauvegarder, chiffrer, comparer, ErreurSauvegarde, fusionner, lireContenu, memesReglages, motDePasseValide, nomSauvegarde, ouvrir, reconnaitre, sansReglages,
   type Contenu,
@@ -32,6 +33,10 @@ describe('fichier de sauvegarde', () => {
   beforeAll(async () => { texte = await chiffrer(CONTENU, MDP) })
 
   it('se rouvre à l’identique avec le bon mot de passe', async () => expect(await ouvrir(texte, MDP)).toEqual(CONTENU))
+  it('garde tous les chiffres des calculettes, offres reçues et délais de vente compris', async () => {
+    const complet: Contenu = { ...CONTENU, clients: [fiche('c', 1, { dossiers: { vendre: { ...DEFAUT, offre1Prix: 301_000 }, acheter: DEFAUT, investir: DEFAUT } })], personnel: { ...DEFAUT, delaiJuste: 90 } }
+    expect(await ouvrir(await chiffrer(complet, MDP), MDP)).toEqual(complet)
+  })
   it('ne laisse rien lire sans le mot de passe', () => {
     expect(texte).not.toMatch(/Zoé|exemple\.fr|01 23|320000|Agent|123 456/)
     expect(Object.keys(JSON.parse(texte)).sort()).toEqual(['aide', 'donnees', 'format', 'iterations', 'iv', 'sel', 'version'])

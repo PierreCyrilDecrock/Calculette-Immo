@@ -4,6 +4,7 @@ import { estRecu, EXONERATIONS } from './cession'
 import type { Projet } from './donnees'
 import type { Dossier } from './dossier'
 import { nombre } from './format'
+import { cleOffre, rangsOffres } from './offres'
 import type { Categorie, Outil } from './tools/type'
 
 type Cles<T> = { [K in keyof Dossier]: Dossier[K] extends T ? K : never }[keyof Dossier]
@@ -120,6 +121,12 @@ export const FAMILLE: Record<Projet, Categorie> = { vendre: 'vendeur', acheter: 
 
 const ACHAT = (d: Dossier): (keyof Dossier)[] => ['origine', 'achat', 'annees', ...(estRecu(d) ? ['fraisAcquisition'] as const : [])]
 
+/** Un achat comptant se passe d'apport, de revenus et de département. */
+const clesOffres = (d: Dossier): (keyof Dossier)[] => rangsOffres(d).flatMap((n) => [
+  cleOffre(n, 'Prix'), cleOffre(n, 'Financement'), cleOffre(n, 'Vente'), cleOffre(n, 'Mois'),
+  ...(d[cleOffre(n, 'Financement')] === 'comptant' ? [] : [cleOffre(n, 'Apport'), cleOffre(n, 'Revenus'), 'dept' as const]),
+])
+
 /** Ce qu'il faut savoir du client pour qu'un résultat ne repose pas sur l'exemple de départ. */
 const REQUIS: Record<string, (d: Dossier, saisi: Partial<Dossier>) => (keyof Dossier)[]> = {
   'net-vendeur': () => ['prix', 'honoraires'],
@@ -127,6 +134,8 @@ const REQUIS: Record<string, (d: Dossier, saisi: Partial<Dossier>) => (keyof Dos
   'plus-value': (d) => (d.residencePrincipale ? ['prix'] : ['prix', 'honoraires', ...ACHAT(d)]),
   'prix-affiche': () => ['prix', 'dept'],
   'cout-attente': () => ['prix', 'interets', 'chargesMois', 'fonciere'],
+  'strategie-prix': () => ['prix', 'honoraires', 'interets', 'chargesMois', 'fonciere'],
+  'comparer-offres': (d) => ['honoraires', 'interets', 'chargesMois', 'fonciere', ...clesOffres(d)],
   estimation: () => ['surface', 'prixA', 'surfaceA', 'prixB', 'surfaceB', 'prixC', 'surfaceC'],
   'capacite-emprunt': () => ['revenus', 'credits', 'apport', 'dept'],
   mensualites: (_, saisi) => ('montant' in saisi ? ['montant'] : ['prix', 'apport', 'dept']),

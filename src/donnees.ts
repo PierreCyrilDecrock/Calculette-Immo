@@ -24,6 +24,8 @@ export interface Client {
 /** Ces chiffres sont ceux du mandataire : ils ne changent pas d'un client à l'autre. */
 const PERSONNELS = new Set<keyof Dossier>([
   'part', 'cotisations', 'fraisDossierVente', 'versementLiberatoire', 'tmi', 'ventes', 'revenuVise', 'fraisFixes', 'mandatsVendus', 'estimationsGagnees', 'visitesParVente',
+  // Rythme des ventes sur son secteur.
+  'prixHautBaisse', 'delaiHaut', 'delaiJuste', 'delaiBas', 'negoHaut', 'negoJuste', 'negoBas',
 ])
 
 export function separer(m: Partial<Dossier>) {
