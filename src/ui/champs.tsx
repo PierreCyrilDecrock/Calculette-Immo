@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { nombre } from '../format'
 import { useAnime } from './anime'
 
@@ -58,9 +59,14 @@ export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€',
             value={brouillon ?? nombre(arrondi)}
             size={Math.max(2, (brouillon ?? nombre(arrondi)).length)}
             onFocus={(e) => {
-              setBrouillon(String(arrondi).replace('.', ','))
+              // Le texte brut doit être en place et sélectionné avant la première frappe,
+              // sinon elle s'ajoute à l'ancienne valeur au lieu de la remplacer.
               const champ = e.currentTarget
-              requestAnimationFrame(() => champ.select())
+              const brut = String(arrondi).replace('.', ',')
+              flushSync(() => setBrouillon(brut))
+              champ.select()
+              // Safari sur iPhone annule la sélection en fin d'appui : on la repose si rien n'a été saisi.
+              requestAnimationFrame(() => champ.value === brut && document.activeElement === champ && champ.select())
             }}
             onChange={(e) => saisir(e.target.value)}
             onBlur={valider}
