@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import { flushSync } from 'react-dom'
 import { AffichageContexte, useAffichage, useAffichageRacine } from './affichage'
 import { VERIFIE_LE } from './calc/baremes'
+import { perimes, perimesPour } from './calc/echeances'
 import { SOURCES } from './calc/sources'
 import { initiales, nomClient } from './donnees'
 import { DossierContexte, useDossier, type Dossier } from './dossier'
-import { EtatContexte, useEtat, useEtatRacine } from './etat'
+import { aujourdhui, EtatContexte, useEtat, useEtatRacine } from './etat'
 import { estPrete, FAMILLE, manquants, nomsManquants } from './fiche'
 import { pluriel } from './format'
 import { incertitudesDe } from './incertitudes'
@@ -23,6 +24,7 @@ import { Pastilles, PointsAConfirmer } from './ui/AConfirmer'
 import { mouvementReduit } from './ui/anime'
 import { Compteur } from './ui/champs'
 import { Info } from './ui/Info'
+import { Perimes } from './ui/Perimes'
 
 const REGLAGES = 'reglages'
 const PAGES: Record<string, { titre: string; Page: ComponentType }> = {
@@ -97,9 +99,9 @@ export function App() {
 
 const sansAccent = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-export function Accueil() {
+export function Accueil({ jour = aujourdhui() }: { jour?: string }) {
   const { d } = useDossier()
-  const { client, saisi } = useEtat()
+  const { client, saisi, marche } = useEtat()
   const { masquees } = useAffichage()
   // La famille du client en cours passe en premier.
   const familles = client ? [...CATEGORIES].sort((a, b) => Number(b.id === FAMILLE[client.projet]) - Number(a.id === FAMILLE[client.projet])) : CATEGORIES
@@ -137,6 +139,7 @@ export function Accueil() {
         </nav>
       </header>
       <main className="page">
+        {!filtre && <Perimes liste={perimes(marche.releve, jour)} />}
         {client && !filtre && (
           <div className="actions">
             <a className="bouton" href="#presenter">Présenter</a>
@@ -186,9 +189,9 @@ function Tuile({ outil, d, prete }: { outil: Outil; d: Dossier; prete: boolean }
   )
 }
 
-export function Page({ outil }: { outil: Outil }) {
+export function Page({ outil, jour = aujourdhui() }: { outil: Outil; jour?: string }) {
   const { d, modifier, effacer } = useDossier()
-  const { client, saisi } = useEtat()
+  const { client, saisi, marche, base } = useEtat()
   const manque = client ? manquants(outil, d, saisi) : []
   const r = outil.resultat(d)
   const points = incertitudesDe(outil.id, d)
@@ -222,6 +225,7 @@ export function Page({ outil }: { outil: Outil }) {
           <p className="grand"><Compteur valeur={r.valeur} format={r.format} /></p>
           <p className="phrase">{r.phrase}</p>
           {points.length > 0 && <Pastilles points={points} cible="a-confirmer" />}
+          <Perimes resultat liste={perimesPour(outil.sources, d.taux !== base.taux, marche.releve, jour)} />
           {client && manque.length > 0 && <Exemple noms={nomsManquants(client.projet, manque)} onConfirmer={confirmer} />}
           <dl>{r.faits.map((f) => <div key={f.nom}><dt>{f.nom}</dt><dd>{f.valeur}</dd></div>)}</dl>
           {manque.length === 0 && <Partager outil={outil} d={d} />}

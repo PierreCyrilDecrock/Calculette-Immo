@@ -3,6 +3,8 @@
  * C'est le seul fichier à modifier quand une règle change.
  */
 export const VERIFIE_LE = '24 décembre 2026'
+/** Le même jour, pour savoir si la vérification date trop. */
+export const VERIFIE_JOUR = '2026-12-24'
 
 /** Droits de mutation, barème DGFiP du 1er juin 2026. Tous les autres départements sont à 5 %. */
 export const DMTO = {

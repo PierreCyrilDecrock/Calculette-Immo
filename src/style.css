@@ -325,6 +325,12 @@ tbody tr { border-top: 1px solid var(--creux) }
 .exemple div { display: flex; flex-wrap: wrap; gap: 0 18px }
 .exemple a, .exemple button { display: grid; align-items: center; min-height: 44px; padding: 0; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px }
 
+.perimes { margin-top: 20px; padding: 14px 16px 4px; border-radius: 18px; background: #ffcf3f; color: var(--nuit); line-height: 1.4 }
+.perimes p + p { margin-top: 6px; font-size: 15px }
+.perimes a { display: inline-grid; align-items: center; min-height: 44px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px }
+.bloc .perimes { margin-top: 14px; background: #ffffff8c }
+.pdf .perimes { margin-top: 0 }
+
 .clients, .baremes, .profil, .pdf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 640px; padding-bottom: max(40px, env(safe-area-inset-bottom)) }
 .clients ul { display: grid; gap: 12px }
 .clients li { padding: 18px 20px 8px; border-radius: 26px; background: var(--bloc); color: var(--nuit); animation: monte .55s var(--ressort) backwards }

@@ -191,3 +191,31 @@ test('sur un petit téléphone, aucun libellé ne passe sous son champ', async (
     }).map((l) => l.textContent))).toEqual([])
   }
 })
+
+test('un barème qui date trop est signalé à l’accueil, dans la calculette et avant le PDF', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2030-01-15T10:00:00'))
+  await ouvrir(page, '', '')
+  await expect(page.locator('.perimes')).toContainText('10 barèmes datent trop')
+  await sansDebordement(page)
+  await page.getByRole('link', { name: 'Voir les taux et barèmes' }).click()
+  await expect(page.locator('.etat')).toHaveText(/10\sbarèmes à revoir/)
+  await sansDebordement(page)
+  await ouvrir(page, 'frais-notaire', 'Frais de notaire')
+  await expect(page.locator('.bloc .perimes')).toContainText('Droits de mutation')
+  await expect(page.locator('.bloc .perimes')).not.toContainText('Taux du crédit')
+  await sansDebordement(page)
+  await creerVendeurs(page)
+  await ouvrir(page, 'pdf', 'PDF pour le client')
+  await expect(page.locator('.perimes')).toContainText('Plus-value')
+  await sansDebordement(page)
+})
+
+test('relever les taux du crédit fait disparaître leur avertissement', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-07T10:00:00'))
+  await ouvrir(page, 'mensualites', 'Mensualités')
+  await expect(page.locator('.perimes')).toContainText('Taux du crédit')
+  await ouvrir(page, 'taux', 'Taux du crédit')
+  await page.getByRole('link', { name: 'Enregistrer à la date du jour' }).click()
+  await ouvrir(page, 'mensualites', 'Mensualités')
+  await expect(page.locator('.perimes')).toHaveCount(0)
+})

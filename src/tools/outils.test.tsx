@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { AffichageContexte } from '../affichage'
 import { Accueil, Page, resume } from '../App'
-import { SOURCES, type Source } from '../calc/sources'
+import * as B from '../calc/baremes'
+import { SOURCES, type CleSource, type Source } from '../calc/sources'
 import { Reglages } from '../Reglages'
 import { DEFAUT, DossierContexte, type Dossier } from '../dossier'
 import { OUTILS } from '.'
@@ -117,4 +118,41 @@ describe('réglages', () => {
   })
   it('reste juste si une ancienne calculette masquée a disparu', () =>
     expect(avec(['inconnue'], <Accueil />)).not.toContain('masquée'))
+})
+
+describe('un barème modifié change un résultat : la calculette doit en citer la source', () => {
+  const VARIANTES: Partial<Dossier>[] = [
+    {}, { primo: true }, { residencePrincipale: false, annees: 3 }, { marchand: true }, { marchand: false }, { logementPTZ: 'ancien' }, { versementLiberatoire: true }, { neuf: true },
+  ]
+  const releve = (o: (typeof OUTILS)[number]) => VARIANTES.map((v) => {
+    const r = o.resultat({ ...DEFAUT, ...v })
+    return [r.valeur, r.phrase, ...r.faits.map((f) => f.valeur)]
+  })
+  // Chaque entrée fausse un barème, puis le rétablit.
+  const bouger = <T extends object>(objet: T, cle: keyof T, valeur: unknown) => () => {
+    const avant = objet[cle]
+    objet[cle] = valeur as T[keyof T]
+    return () => { objet[cle] = avant }
+  }
+  it.each([
+    ['droits', bouger(B.DMTO, 'tauxCourant', 9)],
+    ['emoluments', bouger(B.EMOLUMENTS[3], 'taux', 9)],
+    ['emolumentsPartage', bouger(B.EMOLUMENTS_PARTAGE[3], 'taux', 9)],
+    ['effort', bouger(B.HCSF, 'effortMax', 20)],
+    ['impotPV', bouger(B.PLUS_VALUE, 'impot', 40)],
+    ['cotisations', bouger(B.MICRO, 'formation', 9)],
+    ['ptzMontant', bouger(B.PTZ, 'quotites', { collectif: [9, 9, 9, 9], maison: [9, 9, 9, 9], ancien: [9, 9, 9, 9] })],
+    ['maPrimeRenov', bouger(B.RENOVATION, 'taux', [9, 9, 9, 9])],
+    ['prelevementsSociaux', bouger(B.LOYERS, 'sociauxBic', 40)],
+  ] as [CleSource, () => () => void][])('%s', (source, fausser) => {
+    const avant = OUTILS.map((o) => JSON.stringify(releve(o)))
+    const retablir = fausser()
+    try {
+      const touchees = OUTILS.filter((o, i) => JSON.stringify(releve(o)) !== avant[i])
+      expect(touchees.length).toBeGreaterThan(0)
+      expect(touchees.filter((o) => !o.sources.includes(source)).map((o) => o.id)).toEqual([])
+    } finally {
+      retablir()
+    }
+  })
 })
