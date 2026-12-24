@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { aRevoir, BAREMES, finDuReleve } from '../calc/echeances'
+import { VERIFIE_LE } from '../calc/baremes'
+import { aRevoir, BAREMES, finDeVerification, finDuReleve, perimes } from '../calc/echeances'
 import { mensualite } from '../calc/moteurs'
 import type { CleSource } from '../calc/sources'
 import { DUREES_MARCHE, type DureeMarche } from '../donnees'
@@ -17,9 +18,8 @@ export function Baremes({ jour = aujourdhui() }: { jour?: string }) {
   const { marche } = useEtat()
   const [source, setSource] = useState<CleSource | null>(null)
   const tauxARevoir = aRevoir(finDuReleve(marche.releve), jour)
-  const retards = BAREMES.filter((b) => aRevoir(b.aRevoirLe, jour)).length
-  const total = retards + (tauxARevoir ? 1 : 0)
-  const prochaine = [finDuReleve(marche.releve), ...BAREMES.map((b) => b.aRevoirLe)].filter((x) => x > jour).sort()[0]
+  const total = perimes(marche.releve, jour).length
+  const prochaine = [finDuReleve(marche.releve), finDeVerification(), ...BAREMES.map((b) => b.aRevoirLe)].filter((x) => x > jour).sort()[0]
   return (
     <div className="activite">
       <Barre titre="Taux et barèmes" retour="#reglages" vers="Retour aux réglages" />
@@ -43,6 +43,9 @@ export function Baremes({ jour = aujourdhui() }: { jour?: string }) {
               <span><b>{b.nom}</b><small>{b.valeur}</small><small className="date"><Repere retard={aRevoir(b.aRevoirLe, jour)} />{b.periode}</small></span><Chevron />
             </button>
           ))}
+          <div className="vers">
+            <span><b>Autres règles et données</b><small>Travaux, DPE, viager, Insee : à revérifier chaque année</small><small className="date"><Repere retard={aRevoir(finDeVerification(), jour)} />Vérifiées le {VERIFIE_LE}</small></span>
+          </div>
         </section>
         <section className="carte">
           <h2>Points à confirmer</h2>

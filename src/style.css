@@ -325,6 +325,12 @@ tbody tr { border-top: 1px solid var(--creux) }
 .exemple div { display: flex; flex-wrap: wrap; gap: 0 18px }
 .exemple a, .exemple button { display: grid; align-items: center; min-height: 44px; padding: 0; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px }
 
+.perimes { margin-top: 20px; padding: 14px 16px 4px; border-radius: 18px; background: #ffcf3f; color: var(--nuit); line-height: 1.4 }
+.perimes p + p { margin-top: 6px; font-size: 15px }
+.perimes a { display: inline-grid; align-items: center; min-height: 44px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px }
+.bloc .perimes { margin-top: 14px; background: #ffffff8c }
+.pdf .perimes { margin-top: 0 }
+
 .clients, .baremes, .profil, .pdf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 640px; padding-bottom: max(40px, env(safe-area-inset-bottom)) }
 .clients ul { display: grid; gap: 12px }
 .clients li { padding: 18px 20px 8px; border-radius: 26px; background: var(--bloc); color: var(--nuit); animation: monte .55s var(--ressort) backwards }
@@ -365,6 +371,52 @@ tbody tr { border-top: 1px solid var(--creux) }
 .fiche > footer small { font-size: 14px }
 .fiche > footer b { font: 600 27px/1.15 var(--titre); white-space: nowrap }
 .fiche > footer .bouton { flex: none; display: grid; place-items: center; background: var(--bloc); color: var(--nuit) }
+
+/* ---------- Objections ---------- */
+.vers-objections { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 12px; padding: 16px 20px; border-radius: 26px; background: var(--carte); line-height: 1.3 }
+.vers-objections b { display: block; font: 600 20px/1.2 var(--titre) }
+.vers-objections small { display: block; margin-top: 3px; font-size: 14px; color: var(--doux) }
+.objections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 720px; padding-bottom: max(40px, env(safe-area-inset-bottom)) }
+.objection { border-radius: 26px; background: var(--bloc); color: var(--nuit) }
+.objection > summary { gap: 14px; min-height: 68px; padding: 14px 20px }
+.objection > summary::after { flex: none; border-color: currentColor }
+.objection h2 { font-size: 21px }
+.objection h3 { font: 600 16px/1.3 'Figtree Variable', system-ui, sans-serif }
+.objection .grand { font-size: clamp(42px, 12vw, 64px) }
+.objection .phrase { max-width: none; min-height: 0 }
+.objection .lien { display: inline-block; min-height: 44px; padding: 10px 0; font-weight: 600; color: inherit }
+.objection :focus-visible { outline-color: var(--nuit) }
+.reponse { padding: 4px 20px 14px }
+.reponse dl { margin-top: 10px }
+.reponse dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 9px 0; border-top: 1.5px solid #15161a2e }
+.reponse dd { flex: none; font: 600 18px var(--titre); white-space: nowrap }
+.reglable { margin-top: 16px; padding: 14px 16px 8px; border-radius: 20px; background: var(--fond); color: var(--encre) }
+.reglable .saisie, .reglable .pas { background: var(--carte) }
+.relance { margin-top: 8px; padding: 12px 16px; border-radius: 18px; background: #ffffff8c; line-height: 1.4 }
+.relance b { display: block; font-size: 14px }
+
+/* ---------- Stratégie de prix et offres ---------- */
+.scenarios { table-layout: fixed; font-size: clamp(13px, 4.2vw, 16px) }
+.scenarios th, .scenarios td { padding: 0 2px; text-align: center }
+.scenarios thead th { position: static; padding-bottom: 8px; background: none; font: 600 18px var(--titre) }
+.scenarios tbody th { padding-top: 10px; font-size: 14px; color: var(--doux); white-space: normal }
+.scenarios tbody td { padding-bottom: 10px; font-weight: 600 }
+.scenarios tbody tr + tr { border: 0 }
+.scenarios .final { background: var(--bloc); color: var(--nuit) }
+.scenarios .final th { color: inherit }
+.scenarios .final td { font: 600 clamp(15px, 4.9vw, 21px) var(--titre) }
+.offres { display: grid; gap: 12px }
+.offres li { padding: 16px 18px 8px; border-radius: 20px; background: var(--fond) }
+.offres .sure { box-shadow: inset 0 0 0 3px var(--accent) }
+.carte .offres h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 0 0 6px; font-size: 20px }
+.offres dl { margin-top: 10px }
+.offres dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--creux); line-height: 1.3 }
+.offres dt { font-size: 14px; color: var(--doux) }
+.offres dd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; flex: 1 1 100% }
+.offres .repere { flex: none; line-height: 1.7; color: var(--nuit) }
+.repere.niveau-0 { background: #ffb3a1 }
+.repere.niveau-1 { background: #ffcf3f }
+.repere.niveau-2 { background: #8fe3cb }
 
 /* ---------- Taux, barèmes et profil ---------- */
 .vers { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; padding: 13px 0; text-align: left; line-height: 1.3 }

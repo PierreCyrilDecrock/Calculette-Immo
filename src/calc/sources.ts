@@ -134,6 +134,28 @@ export const SOURCES = {
     regle: "Risques naturels et technologiques recensés par l'État. Ce résumé ne remplace pas l'état des risques, que le vendeur doit remettre à l'acquéreur dès la première visite.",
     lien: { nom: 'Géorisques', url: 'https://www.georisques.gouv.fr/' },
   },
+  delaiVente: {
+    titre: 'Délai de vente et négociation',
+    regle: "Au 3e trimestre 2026, le réseau Laforêt mesure en moyenne 101 jours pour vendre et 4,8 % de négociation : 84 jours et 3,2 % à Paris, 99 jours et 4,6 % en Île-de-France, 101 jours et 5,1 % en régions. Ce sont les ventes d'un seul réseau : celles du secteur priment.",
+    extrait: "Le délai de vente moyen s'établit à 101 jours",
+    lien: { nom: 'Laforêt, tendances du 3e trimestre 2026', url: 'https://www.laforet.com/espace-presse/marche/immobilier-ancien-tendances-3eme-trimestre-2026' },
+  },
+  decoteDelai: {
+    titre: 'Effet du temps sur la négociation',
+    regle: "Une agence Orpi donne ces fourchettes : 1 à 3 % de négociation pour une vente en moins de 30 jours, 3 à 5 % de 30 à 90 jours, 5 à 8 % au-delà. Le départ prend 2 % pour le prix attractif et 6,5 % pour le prix haut. Les 220 jours du prix haut sont une hypothèse : quatre mois sans offre, puis le délai moyen de 101 jours.",
+    lien: { nom: 'Orpi Le Cap Immobilier, le coût d’un bien surestimé', url: 'https://www.orpi.com/capsud/actualites/bien-surestime-a-montpellier-ouest-le-vrai-cout-en-2026' },
+  },
+  conditionPret: {
+    titre: 'Condition de prêt',
+    regle: "Quand l'acheteur emprunte, la promesse de vente prévoit qu'elle s'annule sans pénalité si la banque refuse. Il a au moins un mois pour obtenir son prêt, en général 45 à 60 jours. Les 5 mois perdus en cas d'échec sont une hypothèse : ces deux mois, puis un délai de vente moyen.",
+    lien: { nom: 'Service-Public, fiche F188', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F188' },
+  },
+  apportUsuel: {
+    titre: 'Apport attendu par les banques',
+    regle: "Aucune loi n'impose d'apport. Les banques demandent en général 10 % au moins, soit à peu près les frais de notaire et de garantie. L'application juge l'apport solide à partir de 10 % du budget total de l'acheteur, et fragile s'il ne couvre pas les frais de notaire.",
+    extrait: 'les banques exigent un apport minimum de 10 % pour un prêt immobilier',
+    lien: { nom: "Empruntis, l'apport personnel minimum", url: 'https://www.empruntis.com/financement/conditions-pret-immobilier/emprunter-sans-apport/minimum-apport-personnel/' },
+  },
   ajustements: {
     titre: "Ajustements d'estimation",
     regle: "Il n'existe pas de barème officiel. Les valeurs proposées sont le milieu des fourchettes d'une agence : +5 à +15 % pour un bien refait, +3 à +10 % en étage élevé avec ascenseur, −10 à −20 % sans ascenseur, −10 à −15 % en rez-de-chaussée sur cour, +5 à +10 % avec un extérieur, +3 à +8 % avec un stationnement. Les décotes pour travaux, −7 et −15 %, sont des hypothèses.",
