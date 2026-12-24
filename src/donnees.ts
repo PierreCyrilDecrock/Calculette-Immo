@@ -17,6 +17,8 @@ export interface Client {
   /** Ce qui a été saisi, projet par projet : le prix vendu n'est pas le prix acheté. */
   dossiers: Partial<Record<Projet, Partial<Dossier>>>
   ouvertLe: Jour
+  /** Instant de la dernière modification, en millisecondes : départage deux appareils. Zéro si inconnu. */
+  modifieLe: number
 }
 
 /** Ces chiffres sont ceux du mandataire : ils ne changent pas d'un client à l'autre. */
@@ -66,6 +68,14 @@ export function lireSaisi(x: unknown): Partial<Dossier> {
   return Object.fromEntries(Object.entries(x).filter(([k, v]) => k in DEFAUT && typeof v === typeof DEFAUT[k as keyof Dossier] && (typeof v !== 'number' || Number.isFinite(v))))
 }
 
+/** Chiffres réglés hors fiche client. */
+export function lireLibre(x: unknown): Partial<Dossier> {
+  const saisi = lireSaisi(x)
+  // Ancienne valeur de départ de la garantie, remplacée après vérification de la source.
+  if (saisi.garantie === 1.2) delete saisi.garantie
+  return saisi
+}
+
 export function lireClients(x: unknown): Client[] {
   if (!Array.isArray(x)) return []
   return x.filter(objet).filter((c) => typeof c.id === 'string').map((c) => ({
@@ -73,11 +83,12 @@ export function lireClients(x: unknown): Client[] {
     projet: PROJETS.find((p) => p === c.projet) ?? 'vendre',
     dossiers: Object.fromEntries(PROJETS.filter((p) => objet(c.dossiers) && p in c.dossiers).map((p) => [p, lireSaisi((c.dossiers as Record<string, unknown>)[p])])),
     ouvertLe: JOUR.test(texte(c.ouvertLe)) ? texte(c.ouvertLe) : '2026-12-24',
+    modifieLe: typeof c.modifieLe === 'number' && c.modifieLe > 0 ? c.modifieLe : 0,
   }))
 }
 
 export const nouveauClient = (id: string, ouvertLe: Jour): Client =>
-  ({ id, nom: '', telephone: '', email: '', projet: 'vendre', dossiers: {}, ouvertLe })
+  ({ id, nom: '', telephone: '', email: '', projet: 'vendre', dossiers: {}, ouvertLe, modifieLe: 0 })
 
 export const estVierge = (c: Client) => !c.nom && !c.telephone && !c.email && Object.values(c.dossiers).every((d) => Object.keys(d).length === 0)
 export const nomClient = (c: Client) => c.nom.trim() || 'Client sans nom'
