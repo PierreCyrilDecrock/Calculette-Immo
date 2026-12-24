@@ -1,4 +1,4 @@
-import { CSI, DEBOURS, DMTO, EMOLUMENTS, HCSF, MICRO, PLUS_VALUE, TVA } from './baremes'
+import { CSI, DEBOURS, DMTO, EMOLUMENTS, FORMALITES_HT, HCSF, MICRO, PLUS_VALUE, TVA } from './baremes'
 
 const pct = (base: number, taux: number) => (base * taux) / 100
 
@@ -44,27 +44,37 @@ export function surtaxe(pv: number) {
   return pct(pv, 6)
 }
 
+/** Le forfait de frais d'achat ne vaut que pour un bien acheté. */
+export type Origine = 'achat' | 'heritage' | 'donation'
+
 export interface PlusValueEntree {
   prixVente: number
   /** Honoraires et diagnostics payés par le vendeur. */
   fraisVente: number
+  /** Prix payé, ou valeur déclarée si le bien a été reçu. */
   prixAchat: number
+  origine?: Origine
   annees: number
+  /** Vendeurs à parts égales. */
   cedants: number
   residencePrincipale: boolean
-  /** null : forfait de 7,5 %. */
+  /** Une autre exonération totale s'applique. */
+  exoneration?: boolean
+  /** Amortissements déduits en location meublée : la revente les ajoute à la plus-value. */
+  amortissements?: number
+  /** null : forfait de 7,5 % pour un achat, rien pour un bien reçu. */
   fraisAcquisition: number | null
   /** null : forfait de 15 %, ouvert après 5 ans. */
   travaux: number | null
 }
 
 export function plusValue(e: PlusValueEntree) {
-  const acquisition = e.fraisAcquisition ?? pct(e.prixAchat, PLUS_VALUE.forfaitAcquisition)
+  const acquisition = e.fraisAcquisition ?? ((e.origine ?? 'achat') === 'achat' ? pct(e.prixAchat, PLUS_VALUE.forfaitAcquisition) : 0)
   const travaux =
     e.travaux ?? (e.annees >= PLUS_VALUE.anneesForfaitTravaux ? pct(e.prixAchat, PLUS_VALUE.forfaitTravaux) : 0)
-  const brute = Math.max(0, e.prixVente - e.fraisVente - e.prixAchat - acquisition - travaux)
+  const brute = Math.max(0, e.prixVente - e.fraisVente - e.prixAchat - acquisition - travaux + (e.amortissements ?? 0))
   const ab = abattements(e.annees)
-  const exonere = e.residencePrincipale || e.prixVente <= PLUS_VALUE.prixExonere
+  const exonere = e.residencePrincipale || !!e.exoneration || e.prixVente / e.cedants <= PLUS_VALUE.prixExonere
   const baseImpot = exonere ? 0 : brute * (1 - ab.impot / 100)
   const baseSociaux = exonere ? 0 : brute * (1 - ab.sociaux / 100)
   const impot = pct(baseImpot, PLUS_VALUE.impot)
@@ -136,6 +146,18 @@ export function capaciteEmprunt(revenus: number, credits: number, taux: number, 
   return { mensualiteMax, capital, resteAVivre: revenus - credits - mensualiteMax }
 }
 
+/** Part des revenus prise par ces mensualités et par les autres crédits, en %. */
+export const tauxEffort = (mensualites: number, credits: number, revenus: number) => ((mensualites + credits) / revenus) * 100
+
+export interface FraisBancaires { garantiePct: number; dossier: number }
+
+/** Emprunt qui couvre ce besoin et ses propres frais : la garantie dépend du montant emprunté, qui l'inclut lui-même. */
+export const empruntPour = (besoin: number, f: FraisBancaires) => (besoin > 0 ? (besoin + f.dossier) / (1 - f.garantiePct / 100) : 0)
+
+/** Ce qu'un prêt et un apport laissent pour l'achat, une fois la garantie et le dossier payés. */
+export const enveloppeAchat = (capital: number, apport: number, f: FraisBancaires) =>
+  apport + Math.max(0, capital - pct(capital, f.garantiePct) - f.dossier)
+
 /* ---------- Frais de notaire ---------- */
 
 export interface NotaireOptions {
@@ -163,16 +185,17 @@ export function emoluments(prix: number, bareme = EMOLUMENTS) {
 }
 
 export function fraisNotaire(prix: number, o: NotaireOptions) {
-  if (prix <= 0) return { taxes: 0, notaire: 0, debours: 0, total: 0, tauxTaxes: 0 }
+  if (prix <= 0) return { taxes: 0, notaireHT: 0, notaire: 0, debours: 0, total: 0, tauxTaxes: 0 }
   const net = Math.max(0, prix - o.mobilier)
   const assiette = o.neuf ? net / (1 + TVA / 100) : net
   const tauxTaxes = o.neuf
     ? DMTO.neuf
     : tauxDepartement(o.dept, o.primo) * (1 + DMTO.fraisAssiette / 100) + DMTO.taxeCommunale
   const taxes = pct(assiette, tauxTaxes)
-  const notaire = emoluments(assiette) * (1 + TVA / 100)
-  const debours = DEBOURS + Math.max(CSI.minimum, pct(assiette, CSI.taux))
-  return { taxes, notaire, debours, total: taxes + notaire + debours, tauxTaxes }
+  const notaireHT = emoluments(assiette) + FORMALITES_HT
+  const notaire = notaireHT * (1 + TVA / 100)
+  const debours = DEBOURS - FORMALITES_HT * (1 + TVA / 100) + Math.max(CSI.minimum, pct(assiette, CSI.taux))
+  return { taxes, notaireHT, notaire, debours, total: taxes + notaire + debours, tauxTaxes }
 }
 
 /** Prix d'achat maximal une fois les frais de notaire payés avec la même enveloppe. */
@@ -189,13 +212,11 @@ export function prixMaximum(enveloppe: number, o: NotaireOptions) {
 
 /* ---------- Budget total ---------- */
 
-export interface BudgetEntree extends NotaireOptions {
+export interface BudgetEntree extends NotaireOptions, FraisBancaires {
   prix: number
   honorairesPct: number
   chargeAcquereur: boolean
   travaux: number
-  garantiePct: number
-  dossier: number
   apport: number
 }
 
@@ -204,9 +225,7 @@ export function budgetTotal(e: BudgetEntree) {
   const honoraires = e.chargeAcquereur ? v.honoraires : 0
   const notaire = fraisNotaire(v.prixActe, e).total
   const horsCredit = v.prixActe + honoraires + notaire + e.travaux
-  const besoin = horsCredit - e.apport
-  // La garantie dépend du montant emprunté, qui l'inclut lui-même.
-  const emprunt = besoin > 0 ? (besoin + e.dossier) / (1 - e.garantiePct / 100) : 0
+  const emprunt = empruntPour(horsCredit - e.apport, e)
   const garantie = pct(emprunt, e.garantiePct)
   const dossier = emprunt > 0 ? e.dossier : 0
   return { bien: v.prixActe, honoraires, notaire, travaux: e.travaux, garantie, dossier, emprunt, total: horsCredit + garantie + dossier }

@@ -8,6 +8,7 @@ import { DossierContexte, useDossier, type Dossier } from './dossier'
 import { EtatContexte, useEtat, useEtatRacine } from './etat'
 import { estPrete, FAMILLE, manquants, nomsManquants } from './fiche'
 import { pluriel } from './format'
+import { incertitudesDe } from './incertitudes'
 import { Baremes, Taux } from './pages/Baremes'
 import { Clients } from './pages/Clients'
 import { Fiche } from './pages/Fiche'
@@ -18,6 +19,7 @@ import { Reglages } from './Reglages'
 import { Rue } from './Rue'
 import { OUTILS } from './tools'
 import { CATEGORIES, type Categorie, type Outil } from './tools/type'
+import { Pastilles, PointsAConfirmer } from './ui/AConfirmer'
 import { mouvementReduit } from './ui/anime'
 import { Compteur } from './ui/champs'
 import { Info } from './ui/Info'
@@ -166,7 +168,7 @@ export function Accueil() {
         )}
         <footer>
           <p>Vos chiffres suivent d'une calculette à l'autre et restent sur cet appareil. {client ? 'Une calculette « à compléter » attend encore des chiffres de ce client.' : 'Au départ, ils correspondent à un exemple.'}</p>
-          <p><a className="lien" href="#baremes">Taux et barèmes</a> vérifiés le {VERIFIE_LE}. Estimations non contractuelles.</p>
+          <p><a className="lien" href="#baremes">Taux et barèmes</a> vérifiés le {VERIFIE_LE}, avec la liste des points à confirmer. Estimations non contractuelles.</p>
         </footer>
       </main>
     </>
@@ -189,6 +191,7 @@ export function Page({ outil }: { outil: Outil }) {
   const { client, saisi } = useEtat()
   const manque = client ? manquants(outil, d, saisi) : []
   const r = outil.resultat(d)
+  const points = incertitudesDe(outil.id, d)
   const bloc = useRef<HTMLElement>(null)
   const [rappel, setRappel] = useState(false)
   const { masquees } = useAffichage()
@@ -218,6 +221,7 @@ export function Page({ outil }: { outil: Outil }) {
           <h2>{r.label}</h2>
           <p className="grand"><Compteur valeur={r.valeur} format={r.format} /></p>
           <p className="phrase">{r.phrase}</p>
+          {points.length > 0 && <Pastilles points={points} cible="a-confirmer" />}
           {client && manque.length > 0 && <Exemple noms={nomsManquants(client.projet, manque)} onConfirmer={confirmer} />}
           <dl>{r.faits.map((f) => <div key={f.nom}><dt>{f.nom}</dt><dd>{f.valeur}</dd></div>)}</dl>
           {manque.length === 0 && <Partager outil={outil} d={d} />}
@@ -225,6 +229,7 @@ export function Page({ outil }: { outil: Outil }) {
         <section className="carte visuel"><h2>{outil.titreVisuel}</h2><outil.Visuel /></section>
         <section className="carte champs"><h2>Vos chiffres</h2><outil.Champs /></section>
         <div className="fin">
+          {points.length > 0 && <section id="a-confirmer" className="carte"><h2>À confirmer</h2><PointsAConfirmer points={points} /></section>}
           <p className="note">{outil.note} Estimation non contractuelle, barèmes vérifiés le {VERIFIE_LE}.</p>
           <details className="sources">
             <summary>Sources des données</summary>

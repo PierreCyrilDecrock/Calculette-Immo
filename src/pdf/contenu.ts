@@ -23,13 +23,17 @@ export interface Contenu {
   regles: { titre: string; regle: string; source: string }[]
   mention: string
   signature: string
+  /** Agence titulaire de la carte professionnelle. */
+  agence: string
 }
+
+export const nomSigne = (p: Profil) => (p.nom && p.ei ? `${p.nom} EI` : p.nom)
 
 export const TITRES = { vendre: 'Votre projet de vente', acheter: "Votre projet d'achat", investir: 'Votre investissement' }
 
 /** Les infobulles parlent au mandataire ; le PDF, à son client. */
 const POUR_LE_CLIENT: Partial<Record<CleSource, string>> = {
-  evolution: "L'évolution des prix est une hypothèse, pas une donnée officielle. Les ventes récentes du secteur permettent de l'ajuster.",
+  evolution: "L'évolution des prix est une hypothèse. Le point de départ, −1,2 % par an, vient de l'Insee pour toute la France. Les ventes récentes du secteur permettent de l'ajuster.",
 }
 
 /** La calculette dont le résultat ouvre déjà le document : elle n'est pas répétée plus bas. */
@@ -78,7 +82,8 @@ export function contenuPdf({ client, d, saisi, choix, sources, mot, profil, marc
       })
       : [],
     mention: `Estimation non contractuelle, établie le ${dateLongue(jour)}. Barèmes vérifiés le ${VERIFIE_LE}.`,
-    signature: [profil.nom, profil.reseau, profil.rsac && `RSAC ${profil.rsac}`].filter(Boolean).join(' · '),
+    signature: [nomSigne(profil), 'Agent commercial', profil.reseau, profil.rsac && ['RSAC', profil.rsacLieu, profil.rsac].filter(Boolean).join(' ')].filter(Boolean).join(' · '),
+    agence: [profil.agence, profil.garant && `Garantie financière : ${profil.garant}`].filter(Boolean).join(' · '),
   }
 }
 

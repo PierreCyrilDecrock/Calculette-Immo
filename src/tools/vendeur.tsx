@@ -1,10 +1,11 @@
-import { coutAttente, fraisNotaire, netVendeur, plusValue, prixDepuisNet, venteImposable } from '../calc/moteurs'
+import { cession, estRecu, EXONERATIONS } from '../cession'
+import { coutAttente, fraisNotaire, netVendeur, plusValue, prixDepuisNet } from '../calc/moteurs'
 import { useDossier, type Dossier } from '../dossier'
 import { eur, nombre, pourcent } from '../format'
 import { Bascule, Choix, Curseur, Plus } from '../ui/champs'
 import { Info } from '../ui/Info'
 import { Cascade, Courbe, Tableau } from '../ui/graphiques'
-import { Prix } from './communs'
+import { AutresCas, OrigineDuBien, Prix } from './communs'
 import type { Outil } from './type'
 
 /* ---------- Net vendeur ---------- */
@@ -87,12 +88,7 @@ export const outilNet: Outil = {
 /* ---------- Plus-value ---------- */
 
 const pv = (d: Dossier, annees = d.annees) =>
-  plusValue({
-    ...venteImposable(d.prix, d.honoraires, d.chargeAcquereur, d.diagnostics), prixAchat: d.achat, annees, cedants: d.cedants,
-    residencePrincipale: d.residencePrincipale,
-    fraisAcquisition: d.acquisitionReelle ? d.fraisAcquisition : null,
-    travaux: d.travauxReels ? d.travauxVendeur : null,
-  })
+  plusValue(cession(d, annees))
 
 function ChampsPV() {
   const { d, modifier } = useDossier()
@@ -100,15 +96,16 @@ function ChampsPV() {
     <>
       <Bascule label="Résidence principale" aide="Exonération totale" valeur={d.residencePrincipale} onChange={(residencePrincipale) => modifier({ residencePrincipale })} />
       <Prix label="Prix de vente" />
-      <Curseur label="Prix d'achat" valeur={d.achat} onChange={(achat) => modifier({ achat })} min={0} max={1_000_000} limite={20_000_000} pas={1_000} />
-      <Curseur label="Années de détention" valeur={d.annees} onChange={(a) => modifier({ annees: Math.floor(a) })} min={0} max={35} limite={99} pas={1} unite="ans" aide="Années complètes, de l'acte d'achat à l'acte de vente" />
+      <OrigineDuBien />
+      <Curseur label="Années de détention" valeur={d.annees} onChange={(a) => modifier({ annees: Math.floor(a) })} min={0} max={35} limite={99} pas={1} unite="ans" aide="Années complètes, depuis l'achat, le décès ou la donation, jusqu'à l'acte de vente" />
       <Curseur label="Honoraires" valeur={d.honoraires} onChange={(honoraires) => modifier({ honoraires })} min={0} max={12} limite={20} pas={0.1} unite="%" aide="Déduits du prix de vente, ils réduisent l'impôt" />
+      {!d.residencePrincipale && <Plus titre="Autre exonération et location meublée"><AutresCas /></Plus>}
       <Plus titre="Frais, travaux et nombre de vendeurs">
         <Choix label="Honoraires payés par" valeur={d.chargeAcquereur ? 1 : 0} onChange={(c) => modifier({ chargeAcquereur: c === 1 })} options={[[0, 'le vendeur'], [1, "l'acquéreur"]]} />
-        <Curseur label="Nombre de vendeurs" valeur={d.cedants} onChange={(c) => modifier({ cedants: Math.max(1, Math.round(c)) })} min={1} max={6} limite={20} pas={1} unite="" aide="La surtaxe s'apprécie pour chaque vendeur" />
+        <Curseur label="Nombre de vendeurs" valeur={d.cedants} onChange={(c) => modifier({ cedants: Math.max(1, Math.round(c)) })} min={1} max={6} limite={20} pas={1} unite="" aide="Conjoints compris : la surtaxe et l'exonération jusqu'à 15 000 € s'apprécient pour chacun" />
         <Curseur label="Diagnostics payés par le vendeur" valeur={d.diagnostics} onChange={(diagnostics) => modifier({ diagnostics })} min={0} max={3_000} limite={100_000} pas={50} />
-        <Choix label="Frais d'achat" info="forfaitsPV" valeur={d.acquisitionReelle ? 1 : 0} onChange={(c) => modifier({ acquisitionReelle: c === 1 })} options={[[0, 'Forfait 7,5 %'], [1, 'Montant réel']]} />
-        {d.acquisitionReelle && <Curseur label="Frais d'achat réels" valeur={d.fraisAcquisition} onChange={(fraisAcquisition) => modifier({ fraisAcquisition })} min={0} max={100_000} limite={2_000_000} pas={500} />}
+        {!estRecu(d) && <Choix label="Frais d'achat" info="forfaitsPV" valeur={d.acquisitionReelle ? 1 : 0} onChange={(c) => modifier({ acquisitionReelle: c === 1 })} options={[[0, 'Forfait 7,5 %'], [1, 'Montant réel']]} />}
+        {!estRecu(d) && d.acquisitionReelle && <Curseur label="Frais d'achat réels" valeur={d.fraisAcquisition} onChange={(fraisAcquisition) => modifier({ fraisAcquisition })} min={0} max={100_000} limite={2_000_000} pas={500} />}
         <Choix label="Travaux" info="forfaitsPV" valeur={d.travauxReels ? 1 : 0} onChange={(c) => modifier({ travauxReels: c === 1 })} options={[[0, 'Forfait 15 %'], [1, 'Factures']]} />
         {d.travauxReels
           ? <Curseur label="Travaux sur factures" valeur={d.travauxVendeur} onChange={(travauxVendeur) => modifier({ travauxVendeur })} min={0} max={200_000} limite={10_000_000} pas={500} />
@@ -148,7 +145,7 @@ export const outilPV: Outil = {
   titre: 'Plus-value',
   accroche: "L'impôt, et ce que change une année de plus",
   categorie: 'vendeur',
-  cles: ['prix', 'achat', 'annees', 'cedants', 'residencePrincipale', 'honoraires', 'chargeAcquereur', 'diagnostics', 'acquisitionReelle', 'fraisAcquisition', 'travauxReels', 'travauxVendeur'],
+  cles: ['prix', 'achat', 'annees', 'cedants', 'residencePrincipale', 'origine', 'exoneration', 'amortissementsDeduits', 'honoraires', 'chargeAcquereur', 'diagnostics', 'acquisitionReelle', 'fraisAcquisition', 'travauxReels', 'travauxVendeur'],
   resultat: (d) => {
     const r = pv(d)
     const gain = r.total - pv(d, d.annees + 1).total
@@ -158,6 +155,8 @@ export const outilPV: Outil = {
       format: eur,
       phrase: d.residencePrincipale
         ? "La vente de la résidence principale est exonérée d'impôt sur la plus-value."
+        : d.exoneration !== 'aucune'
+          ? `Aucun impôt avec l'exonération choisie, « ${EXONERATIONS[d.exoneration].nom} », si le notaire en confirme les conditions.`
         : r.brute <= 0
           ? 'Pas de plus-value imposable avec ces montants.'
           : r.total < 0.5
@@ -174,9 +173,9 @@ export const outilPV: Outil = {
   },
   Champs: ChampsPV,
   Visuel: VisuelPV,
-  sources: ['impotPV', 'forfaitsPV', 'surtaxe'],
+  sources: ['impotPV', 'forfaitsPV', 'surtaxe', 'exonerations', 'repriseAmortissements'],
   titreVisuel: "L'impôt fond avec les années",
-  note: "Règles des particuliers résidents fiscaux : 19 % d'impôt et 17,2 % de prélèvements sociaux. Le forfait de 7,5 % suppose un bien acheté, et non reçu en donation ou en succession. Les amortissements LMNP ne sont pas pris en compte. Le notaire établit le calcul définitif.",
+  note: "Règles des particuliers résidents fiscaux : 19 % d'impôt et 17,2 % de prélèvements sociaux. Le forfait de 7,5 % ne vaut que pour un bien acheté : pour un bien reçu, seuls les frais payés comptent. Les vendeurs sont supposés à parts égales. Le notaire établit le calcul définitif.",
 }
 
 /* ---------- Coût de l'attente ---------- */
@@ -190,13 +189,16 @@ function ChampsAttente() {
     <>
       <Prix label="Valeur du bien" />
       <Curseur label="Mois d'attente" valeur={d.mois} onChange={(m) => modifier({ mois: Math.round(m) })} min={1} max={24} pas={1} unite="mois" />
-      <Curseur label="Évolution des prix sur un an" info="evolution" valeur={d.evolution} onChange={(evolution) => modifier({ evolution })} min={-10} max={5} pas={0.5} unite="%" aide="Votre hypothèse pour ce secteur : une baisse se note en négatif" />
+      <Curseur label="Évolution des prix sur un an" info="evolution" valeur={d.evolution} onChange={(evolution) => modifier({ evolution })} min={-10} max={5} pas={0.1} unite="%" aide="Votre hypothèse pour ce secteur : une baisse se note en négatif" />
       <Curseur label="Intérêts et assurance du crédit" valeur={d.interets} onChange={(interets) => modifier({ interets })} min={0} max={2_000} limite={20_000} pas={10} unite="€ / mois" aide="Sans le capital remboursé, qui reste acquis au vendeur" />
       <Curseur label="Charges et entretien" valeur={d.chargesMois} onChange={(chargesMois) => modifier({ chargesMois })} min={0} max={1_000} limite={10_000} pas={10} unite="€ / mois" />
       <Curseur label="Taxe foncière" valeur={d.fonciere} onChange={(fonciere) => modifier({ fonciere })} min={0} max={6_000} limite={50_000} pas={50} unite="€ / an" />
     </>
   )
 }
+
+const hypothese = (e: number) =>
+  e < 0 ? `Si les prix baissent de ${nombre(-e)} % par an` : e > 0 ? `Même si les prix montent de ${nombre(e)} % par an` : 'Si les prix restent stables'
 
 const MOIS = Array.from({ length: 25 }, (_, i) => i)
 
@@ -236,12 +238,12 @@ export const outilAttente: Outil = {
       valeur: Math.abs(c.total),
       format: eur,
       phrase: c.total >= 0
-        ? `Accepter aujourd'hui une offre à ${eur(d.prix - c.total)} vous laisse autant que d'attendre ${d.mois} mois.`
+        ? `${hypothese(d.evolution)}, une offre à ${eur(d.prix - c.total)} acceptée aujourd'hui vous laisse autant que d'attendre ${d.mois} mois.`
         : 'Avec cette hausse des prix, attendre rapporte plus que cela ne coûte.',
       faits: [
         { nom: c.total >= 0 ? 'Coût par mois' : 'Gain par mois', valeur: eur(Math.abs(parMois)) },
         { nom: c.total >= 0 ? 'Coût par jour' : 'Gain par jour', valeur: eur(Math.abs((parMois * 12) / 365)) },
-        { nom: 'Dépenses déjà certaines', valeur: eur(c.credit + c.charges + c.fonciere) },
+        { nom: 'Dépenses, sans évolution des prix', valeur: eur(c.credit + c.charges + c.fonciere) },
       ],
     }
   },
@@ -249,6 +251,6 @@ export const outilAttente: Outil = {
   Visuel: VisuelAttente,
   sources: ['evolution'],
   titreVisuel: "L'addition, mois après mois",
-  note: "L'évolution des prix est une hypothèse, pas une prévision. Le calcul suppose que le bien se vendrait à sa valeur du moment à la fin de l'attente.",
+  note: "L'évolution des prix est une hypothèse, pas une prévision. Le calcul suppose que le bien se vendrait à sa valeur du moment à la fin de l'attente. Pour un vendeur qui habite le logement, une partie des dépenses ne disparaît pas avec la vente : il en paiera dans le suivant.",
 }
 

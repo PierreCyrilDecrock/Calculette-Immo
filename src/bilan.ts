@@ -84,7 +84,7 @@ export function essentiel(projet: Projet, d: Dossier, saisi: Partial<Dossier>): 
   if (projet === 'acheter') {
     if (pret('capacite-emprunt')) {
       const c = capacite(d)
-      return { titre: "Vous pouvez viser un bien jusqu'à", valeur: eur(c.prix), suite: c.capital > 0 ? `en empruntant ${eur(c.capital)} sur ${d.duree} ans.` : 'sans emprunt, avec votre apport.' }
+      return { titre: "Vous pouvez viser un bien jusqu'à", valeur: eur(c.prix), suite: c.capital > 0 ? `en empruntant ${eur(c.capital)} sur ${d.duree} ans, sous réserve de l'accord de la banque.` : 'sans emprunt, avec votre apport.' }
     }
     if (pret('budget-total')) return { titre: 'Votre achat, tout compris', valeur: eur(budget(d).total), suite: `pour un bien à ${eur(d.prix)}.` }
     return null
@@ -115,7 +115,7 @@ export function ecrans(projet: Projet, d: Dossier, saisi: Partial<Dossier>): Ecr
     })
   if (projet === 'acheter' && estPrete(outil('capacite-emprunt'), d, saisi) && capacite(d).capital > 0)
     liste.push({
-      genre: 'glisse', min: 10, max: 25, depart: Math.max(10, d.duree), reglage: 'Durée du prêt', unite: 'ans', aide: `Au taux de ${nombre(d.taux)} %, assurance comprise.`,
+      genre: 'glisse', min: 10, max: 25, depart: Math.max(10, d.duree), reglage: 'Durée du prêt', unite: 'ans', aide: `Au taux de ${nombre(d.taux)} %, assurance comprise, sous réserve de l'accord de la banque.`,
       calcul: (n) => {
         const c = capacite(d, n)
         return { titre: `Sur ${n} ans, vous pouvez viser jusqu'à`, valeur: eur(c.prix), suite: `avec ${eur(c.mensualiteMax)} par mois.`, hauteur: c.prix }

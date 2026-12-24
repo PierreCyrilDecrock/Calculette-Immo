@@ -1,11 +1,12 @@
 import { VALEUR_VERTE, type Menage } from '../calc/baremes'
 import { estimation, impactPrix, partMenages, revenuNecessaire, soldeVente } from '../calc/projets'
+import { plusValueDuDossier } from '../cession'
 import { useDossier, type Dossier } from '../dossier'
 import { eur, eurCourt, nombre } from '../format'
 import { Bascule, Choix, Curseur, Plus } from '../ui/champs'
 import { Info } from '../ui/Info'
 import { Cascade, Colonnes, type Etape } from '../ui/graphiques'
-import { Apport, Assurance, ClasseDpe, Departement, Pret, Prix, TypeBien } from './communs'
+import { Apport, Assurance, AutresCas, ClasseDpe, Departement, OrigineDuBien, Pret, Prix, TypeBien } from './communs'
 import type { Outil } from './type'
 
 const signe = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nombre(Math.abs(n))}\u00a0%`
@@ -170,7 +171,7 @@ export const outilImpact: Outil = {
   Visuel: VisuelImpact,
   sources: ['revenusMenages', 'effort', 'tauxCredit', 'assurance'],
   titreVisuel: 'Plus le prix monte, plus la salle se vide',
-  note: "Ordre de grandeur national, pas un comptage d'acheteurs sur votre secteur. L'Insee publie des revenus après impôt et avec les prestations sociales ; les banques retiennent plutôt le revenu avant impôt. Au-delà du neuvième décile, la répartition est extrapolée. Tous les foyers sont supposés avoir le même apport et aucun autre crédit.",
+  note: "Ordre de grandeur national, pas un comptage d'acheteurs sur votre secteur. L'Insee publie des revenus après impôt et avec les prestations sociales ; les banques retiennent plutôt le revenu avant impôt. Au-delà du neuvième décile, la répartition est extrapolée. Tous les foyers sont supposés avoir le même apport et aucun autre crédit. Hors garantie du prêt et frais de dossier.",
 }
 
 /* ---------- Solde après vente ---------- */
@@ -179,10 +180,7 @@ export const solde = (d: Dossier) =>
   soldeVente({
     prix: d.prix, honoraires: d.honoraires, chargeAcquereur: d.chargeAcquereur, capitalDu: d.capitalDu, tauxPret: d.tauxPret,
     exonereIndemnite: d.exonereIndemnite, autresFrais: d.autresFrais, diagnostics: d.diagnostics,
-    plusValue: {
-      prixAchat: d.achat, annees: d.annees, cedants: d.cedants, residencePrincipale: d.residencePrincipale,
-      fraisAcquisition: d.acquisitionReelle ? d.fraisAcquisition : null, travaux: d.travauxReels ? d.travauxVendeur : null,
-    },
+    plusValue: plusValueDuDossier(d),
   })
 
 function ChampsSolde() {
@@ -195,8 +193,9 @@ function ChampsSolde() {
       <Bascule label="Résidence principale" info="impotPV" aide="Aucun impôt sur la plus-value" valeur={d.residencePrincipale} onChange={(residencePrincipale) => modifier({ residencePrincipale })} />
       {!d.residencePrincipale && (
         <>
-          <Curseur label="Prix d'achat" valeur={d.achat} onChange={(achat) => modifier({ achat })} min={0} max={1_000_000} limite={20_000_000} pas={1_000} />
+          <OrigineDuBien />
           <Curseur label="Années de détention" valeur={d.annees} onChange={(a) => modifier({ annees: Math.floor(a) })} min={0} max={35} limite={99} pas={1} unite="ans" />
+          <Plus titre="Autre exonération et location meublée"><AutresCas /></Plus>
         </>
       )}
       <Plus titre="Pénalités du prêt et autres frais">
@@ -233,7 +232,7 @@ export const outilSolde: Outil = {
   titre: 'Solde après vente',
   accroche: 'Crédit, pénalités et impôt payés',
   categorie: 'vendeur',
-  cles: ['prix', 'honoraires', 'capitalDu', 'residencePrincipale', 'achat', 'annees', 'tauxPret', 'exonereIndemnite', 'autresFrais', 'diagnostics'],
+  cles: ['prix', 'honoraires', 'capitalDu', 'residencePrincipale', 'origine', 'exoneration', 'amortissementsDeduits', 'achat', 'fraisAcquisition', 'annees', 'tauxPret', 'exonereIndemnite', 'autresFrais', 'diagnostics'],
   resultat: (d) => {
     const s = solde(d)
     return {
@@ -252,7 +251,7 @@ export const outilSolde: Outil = {
   },
   Champs: ChampsSolde,
   Visuel: VisuelSolde,
-  sources: ['indemnite', 'impotPV', 'forfaitsPV', 'surtaxe'],
+  sources: ['indemnite', 'impotPV', 'forfaitsPV', 'surtaxe', 'exonerations', 'repriseAmortissements'],
   titreVisuel: 'Du prix affiché à votre compte',
   note: "L'indemnité est le maximum légal : la banque peut demander moins. Les honoraires et les diagnostics sont déduits du prix pour calculer la plus-value, comme dans la calculette Plus-value.",
 }

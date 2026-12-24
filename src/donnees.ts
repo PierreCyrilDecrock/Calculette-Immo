@@ -112,16 +112,24 @@ export interface Profil {
   email: string
   reseau: string
   rsac: string
+  /** Greffe d'immatriculation. */
+  rsacLieu: string
+  /** Entrepreneur individuel : la mention « EI » suit alors le nom. */
+  ei: boolean
+  /** Agence titulaire de la carte professionnelle, et son garant financier. */
+  agence: string
+  garant: string
   /** Image réduite, au format data:image/png. */
   logo: string
   couleur: Couleur
 }
-export const PROFIL_VIDE: Profil = { nom: '', telephone: '', email: '', reseau: '', rsac: '', logo: '', couleur: 'orange' }
+export const PROFIL_VIDE: Profil = { nom: '', telephone: '', email: '', reseau: '', rsac: '', rsacLieu: '', ei: true, agence: '', garant: '', logo: '', couleur: 'orange' }
 
 export function lireProfil(x: unknown): Profil {
   if (!objet(x)) return PROFIL_VIDE
   return {
-    nom: texte(x.nom), telephone: texte(x.telephone), email: texte(x.email), reseau: texte(x.reseau), rsac: texte(x.rsac),
+    nom: texte(x.nom), telephone: texte(x.telephone), email: texte(x.email), reseau: texte(x.reseau), rsac: texte(x.rsac), rsacLieu: texte(x.rsacLieu),
+    ei: x.ei !== false, agence: texte(x.agence), garant: texte(x.garant),
     logo: texte(x.logo).startsWith('data:image/png;base64,') ? texte(x.logo) : '',
     couleur: Object.hasOwn(COULEURS, texte(x.couleur)) ? (x.couleur as Couleur) : 'orange',
   }

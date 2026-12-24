@@ -2,7 +2,7 @@ import {
   CSI, DEBOURS, DECILES, DMTO, EMOLUMENTS_PARTAGE, HCSF, IRA, LOYERS, MICRO, NUITS_RESIDENCE_PRINCIPALE, PARTAGE, PLUS_VALUE, PTZ, RENOVATION,
   RENTE_IMPOSABLE, SURVIE, TVA, VALEUR_VERTE, DPE, type Dpe, type Menage, type Zone,
 } from './baremes'
-import { amortissement, capaciteEmprunt, commissionNette, emoluments, fraisNotaire, mensualite, plusValue, prixMaximum, venteImposable, type NotaireOptions, type PlusValueEntree } from './moteurs'
+import { amortissement, capaciteEmprunt, commissionNette, emoluments, empruntPour, enveloppeAchat, fraisNotaire, mensualite, plusValue, prixMaximum, venteImposable, type FraisBancaires, type NotaireOptions, type PlusValueEntree } from './moteurs'
 
 const pct = (base: number, taux: number) => (base * taux) / 100
 const somme = (l: number[]) => l.reduce((a, b) => a + b, 0)
@@ -87,7 +87,7 @@ export function soldeVente(e: {
 
 /* ---------- Acheter ou louer ---------- */
 
-export interface AcheterLouerEntree {
+export interface AcheterLouerEntree extends FraisBancaires {
   prix: number
   notaire: NotaireOptions
   apport: number
@@ -101,6 +101,8 @@ export interface AcheterLouerEntree {
   placement: number
   /** Taxe foncière, copropriété et entretien, par an, propres au propriétaire. */
   charges: number
+  /** En % par an. */
+  evolutionCharges: number
   fraisRevente: number
 }
 
@@ -108,7 +110,7 @@ export interface AcheterLouerEntree {
 export function acheterOuLouer(e: AcheterLouerEntree, horizon = 30) {
   const cout = e.prix + fraisNotaire(e.prix, e.notaire).total
   const apport = Math.min(e.apport, cout)
-  const emprunt = cout - apport
+  const emprunt = empruntPour(cout - apport, e)
   const mois = mensualite(emprunt, e.taux, e.annees, e.assurance)
   const restes = amortissement(emprunt, e.taux, e.annees, e.assurance).map((l) => l.restant)
   const r = Math.pow(1 + e.placement / 100, 1 / 12) - 1
@@ -116,7 +118,7 @@ export function acheterOuLouer(e: AcheterLouerEntree, horizon = 30) {
   const ecarts = [e.prix * (1 - e.fraisRevente / 100) - emprunt - apport]
   for (let a = 1; a <= horizon; a++) {
     const loyer = e.loyer * Math.pow(1 + e.evolutionLoyer / 100, a - 1)
-    const proprietaire = (a <= e.annees ? mois.total : 0) + e.charges / 12
+    const proprietaire = (a <= e.annees ? mois.total : 0) + (e.charges / 12) * Math.pow(1 + e.evolutionCharges / 100, a - 1)
     for (let k = 0; k < 12; k++) epargne = epargne * (1 + r) + proprietaire - loyer
     const valeur = e.prix * Math.pow(1 + e.evolutionPrix / 100, a) * (1 - e.fraisRevente / 100)
     ecarts.push(valeur - (restes[a - 1] ?? 0) - epargne)
@@ -167,9 +169,9 @@ export function pretTauxZero(e: {
 
 /* ---------- Effet d'une variation de taux ---------- */
 
-export function budgetSelonTaux(e: { revenus: number; credits: number; apport: number; taux: number; annees: number; assurance: number; notaire: NotaireOptions }) {
+export function budgetSelonTaux(e: FraisBancaires & { revenus: number; credits: number; apport: number; taux: number; annees: number; assurance: number; notaire: NotaireOptions }) {
   const c = capaciteEmprunt(e.revenus, e.credits, e.taux, e.annees, e.assurance)
-  return { capital: c.capital, prix: prixMaximum(c.capital + e.apport, e.notaire) }
+  return { ...c, prix: prixMaximum(enveloppeAchat(c.capital, e.apport, e), e.notaire) }
 }
 
 /* ---------- Prêt relais ---------- */
@@ -283,6 +285,7 @@ export function comparatifFiscal(e: FiscalEntree, periode = 10) {
   let reelFoncier = 0
   let reelBic = 0
   let sci = 0
+  let dividendesNets = 0
   // Déficits en attente, du plus ancien au plus récent ; ils se perdent après dix ans.
   const deficitsFonciers: number[] = []
   const deficitsBic: number[] = []
@@ -325,20 +328,27 @@ export function comparatifFiscal(e: FiscalEntree, periode = 10) {
     const s = e.loyers - charges - credit(a) - amortir(a, 0) - deficitSci
     deficitSci = Math.max(0, -s)
     const is = impotSocietes(Math.max(0, s))
-    sci += is + (e.distribuer ? pct(Math.max(0, s) - is, LOYERS.dividendes) : 0)
+    // Seul un bénéfice comptable peut être versé aux associés : sans lui, l'argent reste dans la société.
+    const dividende = e.distribuer ? Math.max(0, s) - is : 0
+    sci += is + pct(dividende, LOYERS.dividendes)
+    dividendesNets += pct(dividende, 100 - LOYERS.dividendes)
   }
 
-  const an = (total: number, loyers: number, comptabilite: number) =>
-    ({ impot: total / periode, net: loyers - e.charges - comptabilite - total / periode })
+  /** `enPoche` est ce qui arrive sur le compte du bailleur ; seule la société garde une part du net. */
+  const an = (total: number, loyers: number, frais: number) => {
+    const net = loyers - e.charges - frais - total / periode
+    return { impot: total / periode, net, enPoche: net }
+  }
+  const meubles = e.meubles / periode
   const mf = LOYERS.microFoncier
   const mb = LOYERS.microBic
   return {
     microFoncier: e.loyers <= mf.plafond ? an(pct(pct(e.loyers, 100 - mf.abattement), foncier) * periode, e.loyers, 0) : null,
     reelFoncier: an(reelFoncier, e.loyers, e.comptabilite),
-    microBic: loyersMeubles <= mb.plafond ? an(pct(pct(loyersMeubles, 100 - mb.abattement), bic) * periode, loyersMeubles, 0) : null,
-    reelBic: an(reelBic, loyersMeubles, e.comptabilite),
-    sci: an(sci, e.loyers, e.comptabilite),
-  } satisfies Record<Regime, { impot: number; net: number } | null>
+    microBic: loyersMeubles <= mb.plafond ? an(pct(pct(loyersMeubles, 100 - mb.abattement), bic) * periode, loyersMeubles, meubles) : null,
+    reelBic: an(reelBic, loyersMeubles, e.comptabilite + meubles),
+    sci: { ...an(sci, e.loyers, e.comptabilite), enPoche: dividendesNets / periode },
+  } satisfies Record<Regime, { impot: number; net: number; enPoche: number } | null>
 }
 
 /* ---------- Courte durée ou location classique ---------- */

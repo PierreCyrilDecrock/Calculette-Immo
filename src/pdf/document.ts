@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { COULEURS, type Profil } from '../donnees'
 import { eur } from '../format'
-import type { Contenu } from './contenu'
+import { nomSigne, type Contenu } from './contenu'
 import titreTtf from './polices/Gabarito-SemiBold.ttf?inline'
 import texteTtf from './polices/Figtree-Regular.ttf?inline'
 import grasTtf from './polices/Figtree-SemiBold.ttf?inline'
@@ -68,11 +68,11 @@ export function creerPdf(c: Contenu, profil: Profil): jsPDF {
     let h = y
     if (profil.nom) {
       style('Titre', 13)
-      doc.text(net(profil.nom), L - MARGE, h + 12, { align: 'right' })
+      doc.text(net(nomSigne(profil)), L - MARGE, h + 12, { align: 'right' })
       h += 17
     }
     style('Texte', 10, DOUX)
-    for (const t of ['Mandataire immobilier', coord].filter(Boolean)) {
+    for (const t of ['Mandataire immobilier, agent commercial', coord].filter(Boolean)) {
       doc.text(net(t), L - MARGE, h + 9, { align: 'right' })
       h += 14
     }
@@ -241,7 +241,12 @@ export function creerPdf(c: Contenu, profil: Profil): jsPDF {
     doc.line(MARGE, H - 54, L - MARGE, H - 54)
     style('Texte', 9, DOUX)
     doc.text(net(c.mention), MARGE, H - 40)
-    if (c.signature) doc.text(net(c.signature), MARGE, H - 27)
+    // Une mention longue se resserre plutôt que de sortir de la page.
+    for (const [texte, bas] of [[c.signature, 27], [c.agence, 14]] as const) {
+      ajuster(texte, 9, LARGEUR)
+      if (texte) doc.text(net(texte), MARGE, H - bas)
+    }
+    style('Texte', 9, DOUX)
     doc.text(`${i} / ${n}`, L - MARGE, H - 40, { align: 'right' })
   }
   return doc

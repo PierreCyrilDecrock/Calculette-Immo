@@ -54,6 +54,9 @@ const CAS: Record<string, Partial<Dossier>> = {
   'soulte de concubins': { separation: false, partSortant: 99, capitalDu: 0 },
   'une vente qui ne rapporte rien': { fraisDossierVente: 50_000 },
   'objectif au-delà du plafond': { revenuVise: 1_000_000, mandatsVendus: 5, estimationsGagnees: 5 },
+  'bien reçu, exonéré': { origine: 'donation', exoneration: 'retraite', fraisAcquisition: 0 },
+  'meublé amorti, vendu à perte': { amortissementsDeduits: 300_000, prix: 100_000 },
+  'garantie très chère': { garantie: 3, fraisDossier: 50_000, revenus: 1_000 },
   'net vendeur imposé': { sens: 'net', chargeAcquereur: true },
 }
 

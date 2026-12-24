@@ -1,12 +1,13 @@
 import { DPE, HCSF, LOCATION_INTERDITE, RENOVATION, type Dpe, type Zone } from '../calc/baremes'
-import { fraisNotaire, mensualite } from '../calc/moteurs'
+import { banque } from '../budget'
+import { fraisNotaire, mensualite, tauxEffort } from '../calc/moteurs'
 import { acheterOuLouer, budgetSelonTaux, pretRelais, pretTauxZero, travauxDpe } from '../calc/projets'
 import { useDossier, type Dossier } from '../dossier'
 import { eur, eurSigne, nombre, pluriel, pourcent } from '../format'
 import { Bascule, Choix, Curseur, Plus } from '../ui/champs'
 import { Info } from '../ui/Info'
 import { Anneau, Cascade, Colonnes, Courbe, Jauge, Legende, Tableau, type Etape } from '../ui/graphiques'
-import { Apport, Assurance, ClasseDpe, Departement, Foyer, NeufPrimo, Pret, Prix, TypeBien } from './communs'
+import { Apport, Assurance, ClasseDpe, Departement, Foyer, FraisBancaires, NeufPrimo, Pret, Prix, TypeBien } from './communs'
 import type { Outil } from './type'
 
 const notaire = (d: Dossier) => ({ dept: d.dept, neuf: d.neuf, primo: d.primo, mobilier: 0 })
@@ -17,7 +18,7 @@ const HORIZON = 30
 const comparer = (d: Dossier) =>
   acheterOuLouer({
     prix: d.prix, notaire: notaire(d), apport: d.apport, taux: d.taux, annees: d.duree, assurance: d.assurance, loyer: d.loyerActuel,
-    evolutionPrix: d.evolutionPrix, evolutionLoyer: d.evolutionLoyer, placement: d.placement, charges: d.chargesProprio, fraisRevente: d.fraisRevente,
+    evolutionPrix: d.evolutionPrix, evolutionLoyer: d.evolutionLoyer, placement: d.placement, charges: d.chargesProprio, evolutionCharges: d.evolutionCharges, ...banque(d), fraisRevente: d.fraisRevente,
   }, HORIZON)
 
 function ChampsLouer() {
@@ -31,12 +32,13 @@ function ChampsLouer() {
       <Plus titre="Évolutions et épargne">
         <Curseur label="Évolution des prix" info="evolutionLongue" valeur={d.evolutionPrix} onChange={(evolutionPrix) => modifier({ evolutionPrix })} min={-3} max={5} limite={15} pas={0.1} unite="% / an" />
         <Curseur label="Évolution des loyers" info="irl" valeur={d.evolutionLoyer} onChange={(evolutionLoyer) => modifier({ evolutionLoyer })} min={0} max={4} limite={10} pas={0.1} unite="% / an" />
+        <Curseur label="Évolution des charges" valeur={d.evolutionCharges} onChange={(evolutionCharges) => modifier({ evolutionCharges })} min={0} max={5} limite={10} pas={0.1} unite="% / an" aide="Taxe foncière, copropriété, entretien : c'est votre hypothèse" />
         <Curseur label="Rendement de l'épargne" info="placement" valeur={d.placement} onChange={(placement) => modifier({ placement })} min={0} max={8} limite={15} pas={0.1} unite="% / an" aide="Net d'impôt, si vous restez locataire" />
       </Plus>
       <Plus titre="Frais du propriétaire">
         <Curseur label="Taxe foncière, copropriété, entretien" valeur={d.chargesProprio} onChange={(chargesProprio) => modifier({ chargesProprio })} min={0} max={10_000} limite={200_000} pas={50} unite="€ / an" />
         <Curseur label="Frais de revente" valeur={d.fraisRevente} onChange={(fraisRevente) => modifier({ fraisRevente })} min={0} max={10} limite={20} pas={0.5} unite="%" />
-        <Assurance /><Departement /><NeufPrimo />
+        <FraisBancaires /><Assurance /><Departement /><NeufPrimo />
       </Plus>
     </>
   )
@@ -64,7 +66,7 @@ export const outilLouer: Outil = {
   titre: 'Acheter ou louer',
   accroche: "L'année où l'achat devient gagnant",
   categorie: 'acheteur',
-  cles: ['prix', 'loyerActuel', 'apport', 'taux', 'duree', 'evolutionPrix', 'evolutionLoyer', 'placement', 'chargesProprio', 'fraisRevente', 'assurance', 'dept', 'neuf', 'primo'],
+  cles: ['prix', 'loyerActuel', 'apport', 'taux', 'duree', 'evolutionPrix', 'evolutionLoyer', 'placement', 'chargesProprio', 'evolutionCharges', 'fraisRevente', 'garantie', 'fraisDossier', 'assurance', 'dept', 'neuf', 'primo'],
   resultat: (d) => {
     const r = comparer(d)
     return {
@@ -83,7 +85,7 @@ export const outilLouer: Outil = {
   },
   Champs: ChampsLouer,
   Visuel: VisuelLouer,
-  sources: ['evolutionLongue', 'irl', 'placement', 'tauxCredit', 'assurance', 'droits'],
+  sources: ['evolutionLongue', 'irl', 'placement', 'tauxCredit', 'assurance', 'garantie', 'droits'],
   titreVisuel: "Le moment où l'achat passe devant",
   note: "Le locataire place son apport, puis chaque mois l'écart entre les dépenses du propriétaire et son loyer. Le propriétaire revend, rembourse son crédit et garde le reste. Le résultat dépend beaucoup des évolutions choisies : essayez plusieurs hypothèses.",
 }
@@ -187,7 +189,7 @@ const PAS_TAUX = 0.05
 const ETENDUE = 2
 const ECARTS = Array.from({ length: 2 * ETENDUE / PAS_TAUX + 1 }, (_, i) => Math.round((i * PAS_TAUX - ETENDUE) * 100) / 100)
 const selonTaux = (d: Dossier, ecart: number) =>
-  budgetSelonTaux({ revenus: d.revenus, credits: d.credits, apport: d.apport, taux: Math.max(0, d.taux + ecart), annees: d.duree, assurance: d.assurance, notaire: notaire(d) })
+  budgetSelonTaux({ ...banque(d), revenus: d.revenus, credits: d.credits, apport: d.apport, taux: Math.max(0, d.taux + ecart), annees: d.duree, assurance: d.assurance, notaire: notaire(d) })
 const ecartTexte = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nombre(Math.abs(n))} point${Math.abs(n) >= 2 ? 's' : ''}`
 
 function ChampsTaux() {
@@ -199,7 +201,7 @@ function ChampsTaux() {
       <Curseur label="Crédits en cours" valeur={d.credits} onChange={(credits) => modifier({ credits })} min={0} max={3_000} limite={100_000} pas={10} unite="€ / mois" />
       <Apport />
       <Pret />
-      <Plus titre="Assurance et lieu d'achat"><Assurance /><Departement /><NeufPrimo /></Plus>
+      <Plus titre="Assurance, frais bancaires et lieu d'achat"><Assurance /><FraisBancaires /><Departement /><NeufPrimo /></Plus>
     </>
   )
 }
@@ -228,7 +230,7 @@ export const outilTaux: Outil = {
   titre: 'Variation de taux',
   accroche: 'Ce que change un demi-point sur le budget',
   categorie: 'acheteur',
-  cles: ['ecartTaux', 'revenus', 'credits', 'apport', 'taux', 'duree', 'assurance', 'dept', 'neuf', 'primo'],
+  cles: ['ecartTaux', 'revenus', 'credits', 'apport', 'taux', 'duree', 'assurance', 'garantie', 'fraisDossier', 'dept', 'neuf', 'primo'],
   resultat: (d) => {
     const avant = selonTaux(d, 0)
     const apres = selonTaux(d, d.ecartTaux)
@@ -250,9 +252,9 @@ export const outilTaux: Outil = {
   },
   Champs: ChampsTaux,
   Visuel: VisuelTaux,
-  sources: ['effort', 'tauxCredit', 'assurance', 'droits'],
+  sources: ['effort', 'tauxCredit', 'assurance', 'garantie', 'droits'],
   titreVisuel: 'Le budget suit le taux',
-  note: `Budget calculé à ${HCSF.effortMax} % d'effort, assurance comprise, avec les frais de notaire dans l'enveloppe. La variation est une hypothèse, pas une prévision.`,
+  note: `Budget calculé à ${HCSF.effortMax} % d'effort, assurance comprise, avec les frais de notaire, de garantie et de dossier dans l'enveloppe. La variation est une hypothèse, pas une prévision.`,
 }
 
 /* ---------- Prêt relais ---------- */
@@ -282,6 +284,7 @@ function ChampsRelais() {
       </Plus>
       <Plus titre="Revenus, honoraires et département">
         <Curseur label="Revenus nets du foyer" valeur={d.revenus} onChange={(revenus) => modifier({ revenus })} min={1_000} max={15_000} limite={200_000} pas={50} unite="€ / mois" />
+        <Curseur label="Autres crédits en cours" valeur={d.credits} onChange={(credits) => modifier({ credits })} min={0} max={3_000} limite={100_000} pas={10} unite="€ / mois" aide="Sans la mensualité du bien à vendre" />
         <Curseur label="Honoraires de vente" valeur={d.honoraires} onChange={(honoraires) => modifier({ honoraires })} min={0} max={12} limite={20} pas={0.1} unite="%" />
         <Departement /><NeufPrimo />
       </Plus>
@@ -298,7 +301,7 @@ const SERIES_RELAIS = [
 function VisuelRelais() {
   const { d } = useDossier()
   const r = relais(d)
-  const effort = (r.transition / d.revenus) * 100
+  const effort = tauxEffort(r.transition, d.credits, d.revenus)
   return (
     <>
       <Legende series={SERIES_RELAIS} />
@@ -310,7 +313,7 @@ function VisuelRelais() {
         series={SERIES_RELAIS} etiquettes
         description={`${eur(r.transition)} par mois pendant la transition, ${eur(r.nouveauMois)} après la vente.`}
       />
-      <Jauge nom="Effort pendant la transition" valeur={effort} limite={HCSF.effortMax} max={Math.max(60, Math.min(100, effort))} texte={pourcent(effort)} info={<Info cle="effort" />} />
+      <Jauge nom="Effort pendant la transition, autres crédits compris" valeur={effort} limite={HCSF.effortMax} max={Math.max(60, Math.min(100, effort))} texte={pourcent(effort)} info={<Info cle="effort" />} />
       <h3>Le montage</h3>
       <dl className="lignes">
         <div><dt>Nouveau bien et frais de notaire</dt><dd>{eur(r.cout)}</dd></div>
@@ -328,7 +331,7 @@ export const outilRelais: Outil = {
   titre: 'Prêt relais',
   accroche: 'Acheter avant d’avoir vendu',
   categorie: 'acheteur',
-  cles: ['prixActuel', 'capitalDu', 'mensualiteActuelle', 'prixNouveau', 'apport', 'quotiteRelais', 'franchiseTotale', 'moisRelais', 'tauxRelais', 'taux', 'duree', 'assurance', 'revenus', 'honoraires', 'dept', 'neuf', 'primo'],
+  cles: ['prixActuel', 'capitalDu', 'mensualiteActuelle', 'prixNouveau', 'apport', 'quotiteRelais', 'franchiseTotale', 'moisRelais', 'tauxRelais', 'taux', 'duree', 'assurance', 'revenus', 'credits', 'honoraires', 'dept', 'neuf', 'primo'],
   resultat: (d) => {
     const r = relais(d)
     return {
