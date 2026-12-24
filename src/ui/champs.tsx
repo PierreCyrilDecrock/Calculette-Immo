@@ -50,12 +50,14 @@ function Pas({ sens, label, onPas, disabled }: { sens: 1 | -1; label: string; on
   return (
     <button
       type="button" className="pas" aria-label={label} disabled={disabled}
-      onPointerDown={() => {
+      onPointerDown={(e) => {
+        // Le bouton garde l'appui même si la page bouge sous le doigt.
+        e.currentTarget.setPointerCapture(e.pointerId)
         repete.current = false
         arreter()
         minuteur.current = window.setTimeout(defiler, 450)
       }}
-      onPointerUp={arreter} onPointerLeave={arreter} onPointerCancel={arreter}
+      onPointerUp={arreter} onPointerCancel={arreter} onLostPointerCapture={arreter}
       onContextMenu={(e) => e.preventDefault()}
       onClick={() => {
         // Le clic qui termine un appui prolongé ne compte pas.

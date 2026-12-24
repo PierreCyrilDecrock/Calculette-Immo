@@ -63,6 +63,11 @@ test('les boutons plus et moins avancent de 1 000 € exactement', async ({ page
 })
 
 test("un appui prolongé fait défiler, puis s'arrête", async ({ page }) => {
+  // Des polices lentes décalent la page pendant l'appui : il doit continuer malgré tout.
+  await page.route(/\.woff2/, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 300))
+    await r.continue()
+  })
   await page.goto('/#net-vendeur')
   const prix = page.getByRole('textbox', { name: 'Prix affiché' })
   const montant = async () => Number((await prix.inputValue()).replace(/\s/g, ''))
@@ -70,8 +75,10 @@ test("un appui prolongé fait défiler, puis s'arrête", async ({ page }) => {
   await page.mouse.down()
   await expect.poll(montant).toBeGreaterThan(323_000)
   await page.mouse.up()
+  // Laisse s'afficher le dernier pas déjà lancé, puis vérifie que plus rien ne bouge.
+  await page.waitForTimeout(150)
   const arret = await montant()
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(400)
   expect(await montant()).toBe(arret)
 })
 
