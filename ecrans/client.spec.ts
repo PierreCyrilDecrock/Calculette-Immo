@@ -31,7 +31,7 @@ test('une fiche saisie une fois remplit les calculettes et survit au rechargemen
   await page.getByRole('link', { name: 'Calculettes' }).click()
   await page.reload()
   const vendeurs = page.locator('#famille-vendeur .tuile')
-  await expect(vendeurs.filter({ hasText: 'À compléter' })).toHaveCount(1)
+  await expect(vendeurs.filter({ hasText: 'À compléter' })).toHaveCount(2)
   await expect(vendeurs.filter({ hasText: 'Plus-value' })).toContainText(/12\s264/)
   await sansDebordement(page)
 })

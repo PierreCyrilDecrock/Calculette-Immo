@@ -1,4 +1,5 @@
 import type { Dossier } from './dossier'
+import { offresDuDossier } from './offres'
 
 /** Un point que l'application ne peut pas trancher seule, et la personne qui le peut. */
 export interface Incertitude {
@@ -41,6 +42,22 @@ export const INCERTITUDES: Incertitude[] = [
   {
     id: 'evolution', par: VOUS, sujet: 'Évolution des prix', outils: ['cout-attente'],
     detail: "Le départ, −1,2 % par an, est la moyenne nationale de l'Insee sur un an. Ajustez-le avec les ventes récentes du secteur.",
+  },
+  {
+    id: 'rythme', par: VOUS, sujet: 'Délais et négociation', outils: ['strategie-prix'],
+    detail: "Aucun barème ne donne le délai d'une vente selon son prix. Les départs viennent d'un réseau et d'une agence, et le délai du prix haut est une hypothèse. Remplacez-les par vos ventes récentes : ils servent ensuite pour tous vos clients.",
+  },
+  {
+    id: 'solidite', par: VOUS, sujet: "Solidité d'une offre", outils: ['comparer-offres'],
+    detail: "Il n'existe pas de barème officiel. Le niveau vient du point le plus faible parmi quatre : justificatif de financement, effort, apport et bien à vendre. Les seuils de 33 % d'effort et de 10 % d'apport sont des repères.",
+  },
+  {
+    id: 'acheteur', par: COURTIER, sujet: "Dossier de l'acheteur", outils: ['comparer-offres'], quand: (d) => offresDuDossier(d).some((o) => o.financement !== 'comptant'),
+    detail: "L'effort est calculé avec votre taux, votre durée et un seul crédit immobilier. Seule la banque de l'acheteur connaît son dossier et peut accorder le prêt.",
+  },
+  {
+    id: 'offreAuPrix', par: NOTAIRE, sujet: 'Offre au prix affiché', outils: ['comparer-offres'], quand: (d) => offresDuDossier(d).some((o) => o.prix >= d.prix),
+    detail: "Une offre atteint le prix affiché. Le vendeur reste en général libre de la refuser, mais certains mandats donnent le pouvoir de vendre en son nom : relisez le mandat avant de répondre.",
   },
   {
     id: 'evolutionLongue', par: VOUS, sujet: 'Évolution des prix sur la durée', outils: ['acheter-louer'],

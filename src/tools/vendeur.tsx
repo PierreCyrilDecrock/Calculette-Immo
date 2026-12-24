@@ -5,7 +5,7 @@ import { eur, nombre, pourcent } from '../format'
 import { Bascule, Choix, Curseur, Plus } from '../ui/champs'
 import { Info } from '../ui/Info'
 import { Cascade, Courbe, Tableau } from '../ui/graphiques'
-import { AutresCas, OrigineDuBien, Prix } from './communs'
+import { AutresCas, DepensesVendeur, OrigineDuBien, Prix } from './communs'
 import type { Outil } from './type'
 
 /* ---------- Net vendeur ---------- */
@@ -190,9 +190,7 @@ function ChampsAttente() {
       <Prix label="Valeur du bien" />
       <Curseur label="Mois d'attente" valeur={d.mois} onChange={(m) => modifier({ mois: Math.round(m) })} min={1} max={24} pas={1} unite="mois" />
       <Curseur label="Évolution des prix sur un an" info="evolution" valeur={d.evolution} onChange={(evolution) => modifier({ evolution })} min={-10} max={5} pas={0.1} unite="%" aide="Votre hypothèse pour ce secteur : une baisse se note en négatif" />
-      <Curseur label="Intérêts et assurance du crédit" valeur={d.interets} onChange={(interets) => modifier({ interets })} min={0} max={2_000} limite={20_000} pas={10} unite="€ / mois" aide="Sans le capital remboursé, qui reste acquis au vendeur" />
-      <Curseur label="Charges et entretien" valeur={d.chargesMois} onChange={(chargesMois) => modifier({ chargesMois })} min={0} max={1_000} limite={10_000} pas={10} unite="€ / mois" />
-      <Curseur label="Taxe foncière" valeur={d.fonciere} onChange={(fonciere) => modifier({ fonciere })} min={0} max={6_000} limite={50_000} pas={50} unite="€ / an" />
+      <DepensesVendeur />
     </>
   )
 }
