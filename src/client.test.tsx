@@ -13,6 +13,7 @@ import { estPrete, FAMILLE, FICHES, manquants, valeurChamp, visibles } from './f
 import { dateLongue, moisAnnee, quand } from './format'
 import { Baremes } from './pages/Baremes'
 import { Fiche } from './pages/Fiche'
+import { Pdf } from './pages/Pdf'
 import { contenuPdf, nomFichier, outilsPrets } from './pdf/contenu'
 import { creerPdf } from './pdf/document'
 import { OUTILS } from './tools'
@@ -397,8 +398,27 @@ describe('écrans avec un client', () => {
   })
   it('compte les barèmes à revoir selon la date', () => {
     expect(rendre({}, <Baremes jour="2026-12-24" />)).toContain('Tout est à jour')
-    expect(rendre({}, <Baremes jour="2027-01-01" />)).toContain('4 barèmes à revoir')
-    expect(rendre({}, <Baremes jour="2030-01-01" />)).toContain('9 barèmes à revoir')
+    expect(rendre({}, <Baremes jour="2027-01-01" />)).toContain('3 barèmes à revoir')
+    expect(rendre({}, <Baremes jour="2027-02-07" />)).toContain('4 barèmes à revoir')
+    expect(rendre({}, <Baremes jour="2030-01-01" />)).toContain('10 barèmes à revoir')
+  })
+  it('prévient à l’accueil et près des seuls résultats concernés', () => {
+    expect(rendre({}, <Accueil jour="2026-12-31" />)).not.toMatch(/dat(e|ent) trop/)
+    const accueil = rendre({}, <Accueil jour="2027-01-01" />)
+    expect(accueil).toContain('3 barèmes datent trop.')
+    expect(accueil).toContain('À revoir : MaPrimeRénov&#x27;, Cotisations BNC, Impôt sur les loyers.')
+    const page = (id: string, jour: string, saisi = {}) => rendre(saisi, <Page outil={outil(id)} jour={jour} />)
+    expect(page('commission-nette', '2027-01-01')).toContain('Un barème date trop.')
+    expect(page('plus-value', '2027-01-01')).not.toMatch(/dat(e|ent) trop/)
+    expect(page('mensualites', '2027-02-06')).not.toMatch(/dat(e|ent) trop/)
+    expect(page('mensualites', '2027-02-07')).toContain('Taux du crédit, à revoir depuis le 7 février 2027')
+    expect(page('mensualites', '2027-02-07', { taux: 3.2 })).not.toMatch(/dat(e|ent) trop/)
+  })
+  it('prévient avant l’envoi du PDF, sans l’écrire dans le document du client', () => {
+    expect(rendre(ACHAT, <Pdf jour="2027-02-07" />, 'acheter')).toContain('Taux du crédit, à revoir depuis')
+    expect(rendre(VENTE, <Pdf jour="2027-02-07" />)).not.toMatch(/dat(e|ent) trop/)
+    const c = contenuPdf({ client: client('acheter'), d: dossier('acheter', ACHAT), saisi: ACHAT, choix: new Set(['capacite-emprunt']), sources: true, mot: '', profil: PROFIL_VIDE, marche: MARCHE_DEFAUT, jour: '2030-01-01' })
+    expect(JSON.stringify(c)).not.toMatch(/à revoir|dat(e|ent) trop/)
   })
   it('associe chaque projet à une famille de calculettes', () => {
     for (const f of Object.values(FAMILLE)) expect(OUTILS.some((o) => o.categorie === f)).toBe(true)

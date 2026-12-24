@@ -85,7 +85,7 @@ export const outilLouer: Outil = {
   },
   Champs: ChampsLouer,
   Visuel: VisuelLouer,
-  sources: ['evolutionLongue', 'irl', 'placement', 'tauxCredit', 'assurance', 'garantie', 'droits'],
+  sources: ['evolutionLongue', 'irl', 'placement', 'tauxCredit', 'assurance', 'garantie', 'droits', 'emoluments'],
   titreVisuel: "Le moment où l'achat passe devant",
   note: "Le locataire place son apport, puis chaque mois l'écart entre les dépenses du propriétaire et son loyer. Le propriétaire revend, rembourse son crédit et garde le reste. Le résultat dépend beaucoup des évolutions choisies : essayez plusieurs hypothèses.",
 }
@@ -178,7 +178,7 @@ export const outilPTZ: Outil = {
   },
   Champs: ChampsPTZ,
   Visuel: VisuelPTZ,
-  sources: ['ptzMontant', 'ptzRevenus', 'ptzZone', 'ptzAncien', 'tauxCredit'],
+  sources: ['ptzMontant', 'ptzRevenus', 'ptzZone', 'ptzAncien', 'tauxCredit', 'droits', 'emoluments'],
   titreVisuel: "Le financement de l'achat",
   note: `Réservé à l'achat de la résidence principale par des personnes qui n'en étaient pas propriétaires depuis 2 ans. Barème des offres émises jusqu'au 31 décembre 2027. Dans l'ancien, les travaux doivent aussi atteindre un niveau de performance énergétique : la classe D en général. Revenus retenus : le plus élevé entre le revenu fiscal d'il y a deux ans et le neuvième du coût. Les intérêts évités comparent avec un prêt amortissable de même durée totale.`,
 }
@@ -252,7 +252,7 @@ export const outilTaux: Outil = {
   },
   Champs: ChampsTaux,
   Visuel: VisuelTaux,
-  sources: ['effort', 'tauxCredit', 'assurance', 'garantie', 'droits'],
+  sources: ['effort', 'tauxCredit', 'assurance', 'garantie', 'droits', 'emoluments'],
   titreVisuel: 'Le budget suit le taux',
   note: `Budget calculé à ${HCSF.effortMax} % d'effort, assurance comprise, avec les frais de notaire, de garantie et de dossier dans l'enveloppe. La variation est une hypothèse, pas une prévision.`,
 }
@@ -350,7 +350,7 @@ export const outilRelais: Outil = {
   },
   Champs: ChampsRelais,
   Visuel: VisuelRelais,
-  sources: ['relais', 'tauxRelais', 'effort', 'tauxCredit', 'assurance', 'droits'],
+  sources: ['relais', 'tauxRelais', 'effort', 'tauxCredit', 'assurance', 'droits', 'emoluments'],
   titreVisuel: 'Pendant, puis après la vente',
   note: "La mensualité actuelle continue jusqu'à la vente, sauf si la banque rachète le prêt en cours. Le capital restant dû est supposé stable pendant la transition. Hors frais de garantie, indemnité de remboursement anticipé et impôt éventuel sur la plus-value.",
 }

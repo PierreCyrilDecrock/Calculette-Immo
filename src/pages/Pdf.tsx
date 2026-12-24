@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { essentiel } from '../bilan'
+import { perimesPour } from '../calc/echeances'
 import { nomClient } from '../donnees'
 import { useDossier } from '../dossier'
 import { aujourdhui, useEtat } from '../etat'
 import { FAMILLE } from '../fiche'
 import { CHOIX_DEPART, contenuPdf, nomFichier, outilsPrets, TITRES } from '../pdf/contenu'
 import { Bascule } from '../ui/champs'
+import { Perimes } from '../ui/Perimes'
 import { Barre, Chevron, SansClient } from './Barre'
 
 type Etat = { fichier: File; url: string; pages: number } | 'preparation' | 'echec'
 
-export function Pdf() {
-  const { client, saisi, profil, marche } = useEtat()
+export function Pdf({ jour = aujourdhui() }: { jour?: string }) {
+  const { client, saisi, profil, marche, base } = useEtat()
   const { d } = useDossier()
   const [choix, setChoix] = useState(CHOIX_DEPART)
   const [sources, setSources] = useState(true)
@@ -32,7 +34,7 @@ export function Pdf() {
       try {
         const { creerPdf } = await import('../pdf/document')
         if (annule) return
-        const doc = creerPdf(contenuPdf({ client, d, saisi, choix, sources, mot, profil, marche, jour: aujourdhui() }), profil)
+        const doc = creerPdf(contenuPdf({ client, d, saisi, choix, sources, mot, profil, marche, jour }), profil)
         const fichier = new File([doc.output('blob')], nomFichier(client), { type: 'application/pdf' })
         url = URL.createObjectURL(fichier)
         setEtat({ fichier, url, pages: doc.getNumberOfPages() })
@@ -45,7 +47,7 @@ export function Pdf() {
       clearTimeout(t)
       if (url) URL.revokeObjectURL(url)
     }
-  }, [client, d, saisi, choix, sources, mot, profil, marche, retenus])
+  }, [client, d, saisi, choix, sources, mot, profil, marche, jour, retenus])
 
   const barre = <Barre titre="PDF pour le client" retour="#" vers="Retour à l'accueil" />
   if (!client) return <>{barre}<SansClient /></>
@@ -92,6 +94,7 @@ export function Pdf() {
             {pret && <a className="lien" href={pret.url} target="_blank" rel="noreferrer">Voir l'aperçu</a>}
           </div>
         </section>
+        <Perimes liste={perimesPour(prets.filter((o) => choix.has(o.id)).flatMap((o) => o.sources), d.taux !== base.taux, marche.releve, jour)} />
         {!profil.nom && <a className="carte vers" href="#profil"><span><b>Ajoutez votre nom et votre logo</b><small>Ils signeront le document</small></span><Chevron /></a>}
         <section className="carte">
           <h2>Dans le document</h2>

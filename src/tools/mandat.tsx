@@ -169,7 +169,7 @@ export const outilImpact: Outil = {
   },
   Champs: ChampsImpact,
   Visuel: VisuelImpact,
-  sources: ['revenusMenages', 'effort', 'tauxCredit', 'assurance'],
+  sources: ['revenusMenages', 'effort', 'tauxCredit', 'assurance', 'droits', 'emoluments'],
   titreVisuel: 'Plus le prix monte, plus la salle se vide',
   note: "Ordre de grandeur national, pas un comptage d'acheteurs sur votre secteur. L'Insee publie des revenus après impôt et avec les prestations sociales ; les banques retiennent plutôt le revenu avant impôt. Au-delà du neuvième décile, la répartition est extrapolée. Tous les foyers sont supposés avoir le même apport et aucun autre crédit. Hors garantie du prêt et frais de dossier.",
 }
