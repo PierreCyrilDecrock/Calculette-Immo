@@ -17,6 +17,7 @@ export function Reglages() {
       <main className="page reglages">
         <nav className="carte" aria-label="Autres réglages">
           <a className="vers" href="#profil"><span><b>Mon profil</b><small>Votre nom et votre logo sur les PDF</small></span><Chevron /></a>
+          <a className="vers" href="#sauvegarde"><span><b>Sauvegarde</b><small>Protéger vos fiches ou les passer sur un autre appareil</small></span><Chevron /></a>
           <a className="vers" href="#baremes"><span><b>Taux et barèmes</b><small>Dates, sources et taux du crédit</small></span><Chevron /></a>
         </nav>
         <header>

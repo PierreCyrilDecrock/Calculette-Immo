@@ -19,6 +19,7 @@ import { Pdf } from './pages/Pdf'
 import { Presentation } from './pages/Presentation'
 import { Profil } from './pages/Profil'
 import { RendezVous } from './pages/RendezVous'
+import { Sauvegarde } from './pages/Sauvegarde'
 import { Reglages } from './Reglages'
 import { Rue } from './Rue'
 import { OUTILS } from './tools'
@@ -38,6 +39,7 @@ const PAGES: Record<string, { titre: string; Page: ComponentType }> = {
   presenter: { titre: 'Présentation', Page: Presentation },
   pdf: { titre: 'PDF pour le client', Page: Pdf },
   profil: { titre: 'Mon profil', Page: Profil },
+  sauvegarde: { titre: 'Sauvegarde', Page: Sauvegarde },
   baremes: { titre: 'Taux et barèmes', Page: Baremes },
   taux: { titre: 'Taux du crédit', Page: Taux },
   'rendez-vous': { titre: 'Préparer un rendez-vous', Page: RendezVous },
