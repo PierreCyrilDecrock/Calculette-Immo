@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
-import { departementDe, ECART_SURFACE, type Comparable, type TypeBien } from '../calc/secteur'
+import { departementDe, ecartAuSecteur, ECART_SURFACE, type Comparable, type TypeBien } from '../calc/secteur'
 import { DEPARTEMENTS } from '../calc/baremes'
 import { useDossier } from '../dossier'
 import { aujourdhui, useEtat } from '../etat'
@@ -7,7 +7,7 @@ import { dateLongue, eur, moisAnnee, nombre, pluriel } from '../format'
 import { chercherAdresses, chercherDpe, chercherRisques, chercherVentes, ventesPubliees, type Adresse, type DpeTrouve, type Risque, type Risques, type Ventes } from '../services'
 import { Choix, Compteur, Curseur, Plus } from '../ui/champs'
 import { Info } from '../ui/Info'
-import { Barre } from './Barre'
+import { Barre, Chevron } from './Barre'
 
 type Charge<T> = { etat: 'attente' } | { etat: 'erreur' } | { etat: 'pret'; valeur: T }
 
@@ -85,7 +85,7 @@ function Recherche({ depart, onChoix }: { depart: string; onChoix: (a: Adresse) 
         {demande && r.etat === 'attente' && <Attente>Recherche de l'adresse…</Attente>}
         {demande && r.etat === 'erreur' && <Erreur service="La recherche d'adresse" onRelancer={relancer} />}
         {r.etat === 'pret' && (r.valeur.length
-          ? r.valeur.map((a) => <button key={a.id} type="button" className="vers" onClick={() => onChoix(a)}><span><b>{a.label}</b>{!a.exacte && <small>Sans numéro : la recherche sera moins précise</small>}</span></button>)
+          ? r.valeur.map((a) => <button key={a.id} type="button" className="vers" onClick={() => onChoix(a)}><span><b>{a.label}</b>{!a.exacte && <small>Sans numéro : la recherche sera moins précise</small>}</span><Chevron /></button>)
           : <p className="aide">Aucune adresse trouvée. Ajoutez la commune ou le code postal.</p>)}
       </div>
     </section>
@@ -124,7 +124,6 @@ function Preparation({ adresse }: { adresse: Adresse }) {
 
 /* ---------- Ventes ---------- */
 
-const BIENS: Record<TypeBien, string> = { appartement: 'appartement', maison: 'maison' }
 const metres = (m: number) => (m < 1_000 ? `${nombre(Math.round(m / 10) * 10)}\u00a0m` : `${nombre(Math.round(m / 100) / 10)}\u00a0km`)
 
 function LesVentes({ adresse, type, surface }: { adresse: Adresse; type: TypeBien; surface: number }) {
@@ -149,6 +148,7 @@ function Secteur({ adresse, type, ventes: { secteur, depuis } }: { adresse: Adre
   const s = secteur!
   const [choix, setChoix] = useState(() => s.ventes.slice(0, 3).map((v) => v.id))
   const retenues = s.ventes.filter((v) => choix.includes(v.id))
+  const ecart = retenues.length === 3 ? ecartAuSecteur(retenues, s) : 0
   const basculer = (id: string) => setChoix((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
   const ligne = (v: Comparable) => <Vente key={v.id} vente={v} retenue={choix.includes(v.id)} bloquee={choix.length >= 3 && !choix.includes(v.id)} onChange={() => basculer(v.id)} />
   const utiliser = () => {
@@ -179,9 +179,10 @@ function Secteur({ adresse, type, ventes: { secteur, depuis } }: { adresse: Adre
           : <p className="aide">Les trois plus ressemblantes sont cochées. Changez-les si vous connaissez mieux le secteur.</p>}
         <ul className="ventes">{s.ventes.slice(0, AFFICHEES).map(ligne)}</ul>
         {s.ventes.length > AFFICHEES && <Plus titre={`Voir ${pluriel(Math.min(s.ventes.length, 40) - AFFICHEES, 'autre')} ${s.ventes.length - AFFICHEES > 1 ? 'ventes' : 'vente'}`}><ul className="ventes">{s.ventes.slice(AFFICHEES, 40).map(ligne)}</ul></Plus>}
+        {retenues.length === 3 && Math.abs(ecart) >= 10 && <p className="alerte">Ces trois ventes donnent {eur(s.median * (1 + ecart / 100))} / m², soit {nombre(Math.round(Math.abs(ecart)))} % {ecart > 0 ? 'de plus' : 'de moins'} que le secteur. Assurez-vous qu'elles ressemblent au bien.</p>}
         {s.ventes.length >= 3 && <button type="button" className="bouton large" disabled={retenues.length !== 3} onClick={utiliser}>{retenues.length === 3 ? 'Estimer avec ces trois ventes' : `Cochez encore ${pluriel(3 - retenues.length, 'vente')}`}</button>}
         <p className="aide">
-          {BIENS[type] === 'maison' ? 'Le prix des maisons comprend le terrain. ' : ''}Surface à {ECART_SURFACE} % près. Ni l'état ni l'étage ne figurent dans ces données.
+          {type === 'maison' ? 'Le prix des maisons comprend le terrain. ' : ''}Surface à {ECART_SURFACE} % près. Ni l'état ni l'étage ne figurent dans ces données.
           {s.ecartees > 0 && ` ${pluriel(s.ecartees, 'vente')} au prix hors norme ${s.ecartees > 1 ? 'ont été écartées' : 'a été écartée'}.`}
         </p>
       </section>
@@ -213,7 +214,7 @@ function LesDpe({ adresse }: { adresse: Adresse }) {
       {!adresse.exacte ? <p>Il faut le numéro dans la rue pour retrouver les DPE.</p>
         : r.etat === 'attente' ? <Attente>Lecture des diagnostics…</Attente>
         : r.etat === 'erreur' ? <Erreur service="La base des DPE" onRelancer={relancer} />
-        : r.valeur.length === 0 ? <p>Aucun DPE en cours de validité depuis juillet 2021. Le vendeur devra en faire établir un avant l'annonce.</p>
+        : r.valeur.length === 0 ? <p>Aucun DPE valable trouvé à cette adresse. Demandez-le au vendeur : il est obligatoire dès l'annonce.</p>
         : <ListeDpe dpe={r.valeur} />}
     </section>
   )

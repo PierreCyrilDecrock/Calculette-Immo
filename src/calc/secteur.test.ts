@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cadre, departementDe, distance, ECART_SURFACE, mediane, regrouper, SANS_VENTES, ventesAutour, VENTES_VOULUES, type LigneDvf, type VenteReelle } from './secteur'
+import { cadre, departementDe, distance, ecartAuSecteur, ECART_SURFACE, mediane, regrouper, SANS_VENTES, ventesAutour, VENTES_VOULUES, type LigneDvf, type VenteReelle } from './secteur'
 
 const LYON = { lat: 45.7676, lon: 4.8357 }
 /** Un point à tant de mètres au nord. */
@@ -133,6 +133,14 @@ describe('ventes autour du bien', () => {
     const ids = (l: VenteReelle[]) => ventesAutour(l, bien, JOUR)!.ventes.map((v) => v.id)
     expect(ids([vente(50, { id: 'a', surface: 88 }), vente(50, { id: 'b', surface: 71 })])).toEqual(['b', 'a'])
     expect(ids([vente(50, { id: 'a', date: '2024-02-01' }), vente(50, { id: 'b', date: '2026-02-01' })])).toEqual(['b', 'a'])
+  })
+  it('mesure l’écart entre trois ventes choisies et le secteur', () => {
+    // Secteur : 2 000, 3 000, 4 000, 5 000 et 6 000 € / m², médiane 4 000.
+    const s = ventesAutour([2, 3, 4, 5, 6].map((k) => vente(50 + k, { prix: k * 70_000 })), bien, JOUR)!
+    const choisir = (...m2: number[]) => ecartAuSecteur(s.ventes.filter((v) => m2.includes(v.prixM2)), s)
+    expect(choisir(4_000, 5_000, 6_000)).toBeCloseTo(25)
+    expect(choisir(2_000, 3_000, 4_000)).toBeCloseTo(-25)
+    expect(choisir(2_000, 4_000, 6_000)).toBe(0)
   })
   it('reste entre le prix le plus bas et le plus haut', () => {
     const l = Array.from({ length: 40 }, (_, i) => vente(i * 7, { prix: 200_000 + ((i * 7_919) % 150_000) }))

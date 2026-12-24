@@ -147,6 +147,9 @@ export interface DpeTrouve {
   electrique: boolean
 }
 
+/** Retire les rubriques laissées vides par le diagnostiqueur : « Bâtiment: , Etage: 5, Porte: » devient « Etage: 5 ». */
+export const situer = (x: unknown) => texte(x).split(/[,;]/).map((s) => s.trim()).filter((s) => s && !s.endsWith(':')).join(', ')
+
 const TYPES: TypeBien[] = ['appartement', 'maison']
 
 /** Un DPE remplacé par un plus récent, ou périmé, ne compte plus. */
@@ -161,7 +164,7 @@ export function lireDpe(x: unknown, jour: Jour): DpeTrouve[] {
     if (texte(r.date_fin_validite_dpe) && texte(r.date_fin_validite_dpe) < jour) return []
     return [{
       numero, classe, type, date: texte(r.date_etablissement_dpe), surface: nombre(r.surface_habitable_logement),
-      situation: texte(r.complement_adresse_logement), electrique: texte(r.type_energie_principale_chauffage) === 'Électricité',
+      situation: situer(r.complement_adresse_logement), electrique: texte(r.type_energie_principale_chauffage) === 'Électricité',
     }]
   }).sort((a, b) => b.date.localeCompare(a.date))
 }

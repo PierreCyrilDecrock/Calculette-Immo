@@ -465,9 +465,9 @@ tbody tr { border-top: 1px solid var(--creux) }
 .rendez-vous .champs { grid-column: auto; grid-row: auto; padding: 22px 20px }
 .rendez-vous form label { font-weight: 550 }
 .chercher { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px }
-.chercher input { flex: 1 1 220px; height: 50px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--fond); font-size: 17px }
+.chercher input { flex: 999 1 220px; height: 50px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--fond); font-size: 17px }
 .chercher input::placeholder { color: var(--doux); opacity: 1 }
-.chercher .bouton { flex: 1 0 auto; min-height: 50px }
+.chercher .bouton { flex: 1 0 120px; min-height: 50px }
 .lieu .lien, .rendez-vous .carte > .lien { display: inline-block; min-height: 44px }
 .attente { color: var(--doux); animation: lueur 1.8s ease-in-out infinite }
 .rendez-vous .carte > .bouton { margin-top: 14px }

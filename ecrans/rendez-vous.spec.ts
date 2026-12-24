@@ -17,7 +17,7 @@ const dpe = (numero_dpe: string, etiquette_dpe: string, surface_habitable_logeme
   ({ numero_dpe, etiquette_dpe, surface_habitable_logement, complement_adresse_logement, type_batiment: 'appartement', date_etablissement_dpe: '2026-01-17', date_fin_validite_dpe: '2099-01-16', type_energie_principale_chauffage: 'Électricité' })
 const risque = (libelle: string, commune: string, ici: string) => ({ libelle, present: true, libelleStatutCommune: commune, libelleStatutAdresse: ici, specifique: null })
 
-async function simuler(page: Page, panne: { ventes?: boolean } = {}) {
+async function simuler(page: Page, panne: { ventes?: boolean } = {}, ventes = VENTES) {
   const envoyes: string[] = []
   await page.route(/^https:\/\/(data\.geopf\.fr|www\.data\.gouv\.fr|tabular-api\.data\.gouv\.fr|data\.ademe\.fr|www\.georisques\.gouv\.fr)\//, (r) => {
     const u = new URL(r.request().url())
@@ -28,7 +28,7 @@ async function simuler(page: Page, panne: { ventes?: boolean } = {}) {
       return json({ features: q.includes('Strasbourg') ? [adresse('5 Rue Inventée 67000 Strasbourg', 'housenumber', '67482')] : q.includes('introuvable') ? [] : [adresse('40 Rue Inventée 69001 Lyon', 'housenumber'), adresse('Rue Inventée 69001 Lyon', 'street')] })
     }
     if (u.host === 'www.data.gouv.fr') return json({ resources: [{ id: 'f26', title: 'DVF 2026 (1er semestre)', extras: { 'analysis:parsing:parsing_table': 'x' } }] })
-    if (u.host === 'tabular-api.data.gouv.fr') return panne.ventes ? r.fulfill({ status: 404 }) : json(VENTES)
+    if (u.host === 'tabular-api.data.gouv.fr') return panne.ventes ? r.fulfill({ status: 404 }) : json(ventes)
     if (u.host === 'data.ademe.fr') return json({ results: [dpe('A1', 'E', 71.2, '3e étage gauche'), dpe('A2', 'C', 54, '1er étage')] })
     return json({
       url: 'https://www.georisques.gouv.fr/mes-risques/rapport2', risquesNaturels: { a: risque('Retrait gonflement des argiles', 'Risque Existant - modéré', 'Risque Existant - faible'), b: risque('Inondation', 'Risque Existant', 'Risque non Connu') },
@@ -74,6 +74,7 @@ test("une adresse mène aux ventes, au DPE et aux risques, puis à l'estimation"
   await cases.nth(0).uncheck()
   await expect(page.getByRole('button', { name: /^Cochez encore 1/ })).toBeDisabled()
   await cases.nth(0).check()
+  await expect(page.locator('.rendez-vous .alerte')).toHaveCount(0)
   await page.getByRole('button', { name: 'Estimer avec ces trois ventes' }).click()
 
   await expect(page).toHaveTitle(/^Estimation au m²/)
@@ -121,6 +122,15 @@ test('une panne, une adresse inconnue ou un département absent sont expliqués'
   await chercher(page, '5 rue inventée Strasbourg')
   await page.getByRole('button', { name: /Strasbourg/ }).click()
   await expect(page.getByText('ne figurent pas dans le fichier public')).toBeVisible()
+})
+
+test('trois ventes loin du prix du secteur sont signalées', async ({ page }) => {
+  // Les trois plus proches à 5 000 € / m², les cinq autres à 4 000 €.
+  await simuler(page, {}, [1, 2, 3, 4, 5, 6, 7, 8].map((i) => vente(i, i <= 3 ? 350_000 : 280_000, 70, i * 30)))
+  await ouvrir(page, 'rendez-vous', 'Préparer un rendez-vous')
+  await chercher(page, '40 rue inventée lyon')
+  await page.getByRole('button', { name: /^40 Rue Inventée/ }).click()
+  await expect(page.locator('.rendez-vous .alerte')).toHaveText(/5\s000\s€ \/ m², soit 25 % de plus/)
 })
 
 test('tient sur un petit téléphone', async ({ page }) => {

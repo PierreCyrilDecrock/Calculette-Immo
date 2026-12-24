@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chercherAdresses, chercherDpe, chercherRisques, chercherVentes, lireAdresses, lireDpe, lireFichiers, lireLignes, lireRisques, rayonSuivant, ventesPubliees, type Adresse } from './services'
+import { chercherAdresses, chercherDpe, chercherRisques, chercherVentes, lireAdresses, lireDpe, lireFichiers, lireLignes, lireRisques, rayonSuivant, situer, ventesPubliees, type Adresse } from './services'
 
 const ADRESSE: Adresse = { id: '69381_0980_00040', label: '40 Rue Inventée 69001 Lyon', codeCommune: '69381', exacte: true, lat: 45.7725, lon: 4.8312 }
 const JOUR = '2026-12-24'
@@ -36,6 +36,9 @@ describe('lecture des réponses', () => {
     expect(l[1].electrique).toBe(false)
   })
 })
+
+it.each([['Bâtiment: , Etage: 5, Porte:', 'Etage: 5'], ['Etage 1; Porte Gauche', 'Etage 1, Porte Gauche'], ['3 EME ETAGE A GAUCHE', '3 EME ETAGE A GAUCHE'], [null, ''], ['Porte:', '']])(
+  'situe le logement : %s', (brut, net) => expect(situer(brut)).toBe(net))
 
 describe('risques', () => {
   const risque = (libelle: string, commune: string | null, adresse: string | null, specifique: string | null = null) => ({ libelle, present: commune !== null, libelleStatutCommune: commune, libelleStatutAdresse: adresse, specifique })

@@ -169,6 +169,9 @@ export function ventesAutour(ventes: VenteReelle[], bien: Position & { type: Typ
   }
 }
 
+/** Écart en % entre la médiane des ventes retenues et celle du secteur : trois ventes peuvent en être loin. */
+export const ecartAuSecteur = (retenues: Comparable[], s: Secteur) => (mediane(retenues.map((v) => v.prixM2)) / s.median - 1) * 100
+
 /* ---------- Adresse ---------- */
 
 /** Département d'une commune : trois chiffres outre-mer, 2A ou 2B en Corse. */
