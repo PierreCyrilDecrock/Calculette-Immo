@@ -1,6 +1,6 @@
 # Calculette Immo
 
-La boîte à outils chiffrée du mandataire immobilier : vingt-quatre calculettes, pensées pour le mobile et utilisables sur ordinateur.
+La boîte à outils chiffrée du mandataire immobilier : vingt-six calculettes, pensées pour le mobile et utilisables sur ordinateur.
 
 ## Travailler sur le projet
 
@@ -17,10 +17,13 @@ npm run test:ecran   # parcours dans un navigateur, après un build
 - `src/calc/baremes.ts` : tous les taux et barèmes, avec leur date. C'est là qu'une règle se modifie.
 - `src/calc/echeances.ts` : les règles montrées dans « Taux et barèmes », leur période et le jour où les revoir. À mettre à jour avec les barèmes.
 - `src/calc/moteurs.ts` et `src/calc/projets.ts` : les calculs, sans interface.
+- `src/calc/vente.ts` : la stratégie de prix, la solidité des offres et les chiffres des objections.
 - `src/calc/sources.ts` : la règle et le lien affichés dans chaque infobulle.
 - `src/incertitudes.ts` : les points que l'application ne peut pas trancher, et qui peut les confirmer. Ils s'affichent dans une pastille « À confirmer par… ». À retirer une fois confirmés.
 - `src/cession.ts` : ce que le dossier dit de la plus-value, commun à Plus-value et Solde après vente.
-- `src/tools/` : les vingt-quatre calculettes, par famille.
+- `src/tools/` : les vingt-six calculettes, par famille.
+- `src/offres.ts` : les offres reçues, lues dans le dossier et comparées.
+- `src/objections.ts` : les objections du vendeur et leurs réponses chiffrées.
 - `src/donnees.ts` et `src/etat.ts` : clients, profil et taux relevés, et leur enregistrement sur l'appareil.
 - `src/fiche.ts` : les champs de la fiche client et ce dont chaque calculette a besoin.
 - `src/bilan.ts` : le contenu de la présentation.

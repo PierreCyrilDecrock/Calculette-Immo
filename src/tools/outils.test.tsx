@@ -57,6 +57,10 @@ const CAS: Record<string, Partial<Dossier>> = {
   'bien reçu, exonéré': { origine: 'donation', exoneration: 'retraite', fraisAcquisition: 0 },
   'meublé amorti, vendu à perte': { amortissementsDeduits: 300_000, prix: 100_000 },
   'garantie très chère': { garantie: 3, fraisDossier: 50_000, revenus: 1_000 },
+  'prix haut sans baisse, vente immédiate': { prixHautBaisse: false, delaiHaut: 1, delaiJuste: 1, delaiBas: 1, ecartHaut: 0, ecartBas: 0 },
+  'attente interminable': { delaiHaut: 2_000, negoHaut: 40, interets: 20_000 },
+  'trois offres, dont une sans apport ni revenus connus': { nbOffres: 3, offre1Apport: 0, offre1Revenus: 0, offre1Financement: 'aucun' },
+  'offres sans aucun justificatif': { offre1Financement: 'aucun', offre2Financement: 'aucun' },
   'net vendeur imposé': { sens: 'net', chargeAcquereur: true },
 }
 
@@ -98,11 +102,11 @@ describe('réglages', () => {
     rendre(DEFAUT, <AffichageContexte.Provider value={{ masquees, regler: () => {} }}>{noeud}</AffichageContexte.Provider>)
   const toutes = OUTILS.map((o) => o.id)
 
-  it('propose les 24 calculettes, réparties par famille', () => {
-    expect(OUTILS).toHaveLength(24)
+  it('propose les 26 calculettes, réparties par famille', () => {
+    expect(OUTILS).toHaveLength(26)
     const html = avec([], <Reglages />)
-    expect(html.split('role="switch"')).toHaveLength(24 + CATEGORIES.length + 1)
-    expect(html).toContain('24 sur 24')
+    expect(html.split('role="switch"')).toHaveLength(26 + CATEGORIES.length + 1)
+    expect(html).toContain('26 sur 26')
   })
   it("retire de l'accueil et des suggestions une calculette masquée", () => {
     expect(avec(['viager'], <Accueil />)).not.toContain('href="#viager"')

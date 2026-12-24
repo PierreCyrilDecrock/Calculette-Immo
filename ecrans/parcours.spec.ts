@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { ouvrir } from './ouvrir'
 
 const OUTILS = [
-  'net-vendeur', 'estimation', 'solde-vente', 'plus-value', 'prix-affiche', 'cout-attente',
+  'net-vendeur', 'estimation', 'solde-vente', 'plus-value', 'prix-affiche', 'cout-attente', 'strategie-prix', 'comparer-offres',
   'capacite-emprunt', 'mensualites', 'frais-notaire', 'budget-total', 'negociation', 'pret-taux-zero', 'variation-taux', 'acheter-louer', 'pret-relais', 'travaux-dpe',
   'rentabilite', 'comparatif-fiscal', 'courte-duree', 'achat-revente', 'viager', 'rachat-soulte', 'commission-nette', 'objectif-annuel',
 ]
@@ -97,7 +97,7 @@ test('une infobulle montre la règle et le lien vers sa source', async ({ page }
   await expect(fenetre).toBeHidden()
 })
 
-for (const id of ['plus-value', 'capacite-emprunt', 'frais-notaire', 'commission-nette', 'pret-taux-zero', 'viager', 'travaux-dpe'])
+for (const id of ['plus-value', 'capacite-emprunt', 'frais-notaire', 'commission-nette', 'pret-taux-zero', 'viager', 'travaux-dpe', 'strategie-prix', 'comparer-offres'])
   test(`${id} : chaque infobulle s'ouvre dans une fenêtre bien mise en page`, async ({ page }) => {
     await page.goto(`/#${id}`)
     const boutons = page.locator('.info:visible')
@@ -112,17 +112,17 @@ for (const id of ['plus-value', 'capacite-emprunt', 'frais-notaire', 'commission
 
 test('les réglages masquent une calculette, une famille ou toutes', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('.tuile')).toHaveCount(24)
+  await expect(page.locator('.tuile')).toHaveCount(26)
   await page.getByRole('link', { name: 'Réglages' }).click()
   await sansDebordement(page)
   await page.getByRole('switch', { name: 'Viager' }).click()
-  await expect(page.locator('output')).toHaveText('23 sur 24')
+  await expect(page.locator('output')).toHaveText('25 sur 26')
   await page.getByRole('switch', { name: 'Investisseurs' }).click()
-  await expect(page.locator('output')).toHaveText('19 sur 24')
+  await expect(page.locator('output')).toHaveText('21 sur 26')
   await page.getByRole('link', { name: "Retour à l'accueil" }).click()
-  await expect(page.locator('.tuile')).toHaveCount(19)
+  await expect(page.locator('.tuile')).toHaveCount(21)
   await page.reload()
-  await expect(page.locator('.tuile')).toHaveCount(19)
+  await expect(page.locator('.tuile')).toHaveCount(21)
 
   await page.getByRole('link', { name: 'Réglages' }).click()
   await page.getByRole('button', { name: 'Rien afficher' }).click()
@@ -136,5 +136,5 @@ test('les réglages masquent une calculette, une famille ou toutes', async ({ pa
   await page.getByRole('link', { name: 'Choisir mes calculettes' }).click()
   await page.getByRole('button', { name: 'Tout afficher' }).click()
   await page.getByRole('link', { name: "Retour à l'accueil" }).click()
-  await expect(page.locator('.tuile')).toHaveCount(24)
+  await expect(page.locator('.tuile')).toHaveCount(26)
 })

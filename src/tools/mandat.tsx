@@ -103,7 +103,7 @@ export const outilEstimation: Outil = {
 /* ---------- Impact du prix affiché ---------- */
 
 const financement = (d: Dossier) => ({ apport: d.apport, taux: d.taux, annees: d.duree, assurance: d.assurance, notaire: { dept: d.dept, neuf: false, primo: false, mobilier: 0 } })
-const impact = (d: Dossier) => impactPrix(d.prix, d.prixCompare, d.menage, financement(d))
+export const impact = (d: Dossier) => impactPrix(d.prix, d.prixCompare, d.menage, financement(d))
 const MENAGES: Record<Menage, string> = { tous: 'ménages', seul: 'personnes seules', couple: 'couples sans enfant', famille: 'couples avec enfants' }
 const part = (n: number) => `${nombre(Math.round(n * 10) / 10)}\u00a0%`
 

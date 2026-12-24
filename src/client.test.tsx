@@ -234,7 +234,7 @@ describe('fiche', () => {
       expect(OUTILS.filter((o) => o.categorie !== 'activite' && estPrete(o, dossier(p, {}), {}))).toEqual([])
   })
   it.each([
-    ['vendre', ['net-vendeur', 'solde-vente', 'plus-value', 'prix-affiche', 'cout-attente']],
+    ['vendre', ['net-vendeur', 'solde-vente', 'plus-value', 'prix-affiche', 'cout-attente', 'strategie-prix']],
     ['acheter', ['capacite-emprunt', 'mensualites', 'frais-notaire', 'budget-total', 'negociation', 'variation-taux']],
     ['investir', ['rentabilite']],
   ] as const)('%s : remplit les calculettes annoncées', (p, ids) =>

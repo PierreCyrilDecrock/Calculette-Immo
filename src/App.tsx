@@ -10,8 +10,10 @@ import { estPrete, FAMILLE, manquants, nomsManquants } from './fiche'
 import { pluriel } from './format'
 import { incertitudesDe } from './incertitudes'
 import { Baremes, Taux } from './pages/Baremes'
+import { Chevron } from './pages/Barre'
 import { Clients } from './pages/Clients'
 import { Fiche } from './pages/Fiche'
+import { Objections } from './pages/Objections'
 import { Pdf } from './pages/Pdf'
 import { Presentation } from './pages/Presentation'
 import { Profil } from './pages/Profil'
@@ -29,6 +31,7 @@ const PAGES: Record<string, { titre: string; Page: ComponentType }> = {
   [REGLAGES]: { titre: 'Réglages', Page: Reglages },
   clients: { titre: 'Mes clients', Page: Clients },
   fiche: { titre: 'Fiche client', Page: Fiche },
+  objections: { titre: 'Objections', Page: Objections },
   presenter: { titre: 'Présentation', Page: Presentation },
   pdf: { titre: 'PDF pour le client', Page: Pdf },
   profil: { titre: 'Mon profil', Page: Profil },
@@ -148,6 +151,9 @@ export function Accueil() {
           return outils.length > 0 && (
             <section key={c.id} id={`famille-${c.id}`} className="famille">
               <h2>{c.nom}<small>{c.phrase}</small></h2>
+              {c.id === 'vendeur' && !filtre && (!client || client.projet === 'vendre') && (
+                <a className="vers-objections" href="#objections"><span><b>Répondre à une objection</b><small>« Je ne suis pas pressé », « Vos honoraires sont trop chers »…</small></span><Chevron /></a>
+              )}
               <div className="tuiles">
                 {outils.map((o) => <Tuile key={o.id} outil={o} d={d} prete={!client || estPrete(o, d, saisi)} />)}
               </div>

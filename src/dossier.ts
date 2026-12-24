@@ -1,6 +1,7 @@
 import { EVOLUTION_PRIX, type Dpe, type Menage, type Zone } from './calc/baremes'
 import type { Origine } from './calc/moteurs'
 import type { LogementPTZ, Sexe, TvaRevente } from './calc/projets'
+import type { Financement, VenteLiee } from './calc/vente'
 import type { Exoneration } from './cession'
 import { createContext, useContext } from 'react'
 
@@ -25,6 +26,15 @@ export const DEFAUT = {
   prixA: 285_000, surfaceA: 68, prixB: 262_000, surfaceB: 65, prixC: 318_000, surfaceC: 74,
   // prix affiché
   prixCompare: 300_000, menage: 'couple' as Menage,
+  // stratégie de prix : écarts avec le prix du marché, délais en jours et négociation en %
+  ecartHaut: 8, ecartBas: 3, prixHautBaisse: true, delaiHaut: 220, delaiJuste: 101, delaiBas: 30, negoHaut: 6.5, negoJuste: 4.8, negoBas: 2,
+  // offres reçues
+  nbOffres: 2, moisPerdus: 5,
+  offre1Prix: 300_000, offre1Financement: 'accord' as Financement, offre1Apport: 60_000, offre1Revenus: 6_000, offre1Credits: 0, offre1Vente: 'non' as VenteLiee, offre1Mois: 3,
+  offre2Prix: 312_000, offre2Financement: 'etude' as Financement, offre2Apport: 20_000, offre2Revenus: 5_000, offre2Credits: 0, offre2Vente: 'aVendre' as VenteLiee, offre2Mois: 4,
+  offre3Prix: 290_000, offre3Financement: 'comptant' as Financement, offre3Apport: 0, offre3Revenus: 0, offre3Credits: 0, offre3Vente: 'non' as VenteLiee, offre3Mois: 2,
+  // objections
+  surenchere: 20_000, honorairesConcurrent: 3,
   // crédit en cours du vendeur
   capitalDu: 120_000, tauxPret: 1.8, exonereIndemnite: false, autresFrais: 1_000, mensualiteActuelle: 850,
   // acheter ou louer
