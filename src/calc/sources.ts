@@ -43,8 +43,18 @@ export const SOURCES = {
   },
   forfaitsPV: {
     titre: "Forfaits d'achat et de travaux",
-    regle: "Sans justificatif, on ajoute au prix d'achat 7,5 % de frais et, après 5 ans de détention, 15 % de travaux.",
+    regle: "Sans justificatif, on ajoute au prix d'achat 7,5 % de frais et, après 5 ans de détention, 15 % de travaux. Le forfait de 7,5 % ne vaut pas pour un bien hérité ou reçu en donation : seuls les droits et frais payés comptent.",
     extrait: "pour un forfait de 15 % du prix d'achat, si le bien est détenu depuis plus de 5 ans",
+    lien: { nom: 'Service-Public, fiche F10864', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F10864' },
+  },
+  exonerations: {
+    titre: 'Autres exonérations de plus-value',
+    regle: "Première vente d'un logement pour acheter sa résidence principale sous 24 mois, retraités et invalides aux revenus modestes, entrée en Ehpad depuis moins de 2 ans : chaque cas a ses conditions. Une vente ne dépassant pas 15 000 € est aussi exonérée ; à plusieurs, ce seuil vaut pour la part de chacun.",
+    lien: { nom: 'Impôts.gouv, plus-values exonérées', url: 'https://www.impots.gouv.fr/particulier/plus-values-exonerees' },
+  },
+  repriseAmortissements: {
+    titre: 'Amortissements repris à la revente',
+    regle: "Pour un bien loué en meublé non professionnel au réel, les amortissements déduits augmentent la plus-value des ventes réalisées depuis le 15 février 2025. Certaines résidences avec services y échappent.",
     lien: { nom: 'Service-Public, fiche F10864', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F10864' },
   },
   surtaxe: {
@@ -69,12 +79,13 @@ export const SOURCES = {
   },
   emoluments: {
     titre: 'Rémunération du notaire',
-    regle: "Le tarif est réglementé, par tranches : 3,870 % jusqu'à 6 500 €, 1,596 % jusqu'à 17 000 €, 1,064 % jusqu'à 60 000 €, puis 0,799 %. La TVA de 20 % s'ajoute. Ce tarif est maintenu jusqu'au 29 février 2028.",
-    lien: { nom: 'Notaires Fourez, barème détaillé', url: 'https://fourez.notaires.fr/informations-et-conseils/comment-calculer-les-frais-d-acquisition-pour-un-bien-neuf-ou-en-vefa/1430' },
+    regle: "Le tarif est réglementé, par tranches : 3,870 % jusqu'à 6 500 €, 1,596 % jusqu'à 17 000 €, 1,064 % jusqu'à 60 000 €, puis 0,799 %. S'y ajoute un forfait de 339,58 € pour les formalités, puis la TVA de 20 %, que le notaire reverse à l'État. Ce tarif est maintenu jusqu'au 29 février 2028.",
+    extrait: 'la rémunération perçue par le notaire est le montant hors taxe',
+    lien: { nom: "Notaires de France, les frais d'acquisition", url: 'https://www.notaires.fr/fr/immobilier-fiscalite/financement/les-frais-dacquisition' },
   },
   debours: {
     titre: 'Formalités et débours',
-    regle: "C'est une estimation : 1 200 € pour un dossier courant, plus 0,10 % de contribution de sécurité immobilière. Le montant réel dépend du dossier.",
+    regle: "C'est une estimation : 1 200 € pour un dossier courant, formalités du notaire comprises, plus 0,10 % de contribution de sécurité immobilière. Le montant réel dépend du dossier.",
     extrait: 'prévoyez entre 1 000 € et 1 500 €',
     lien: { nom: 'Notaires Fourez, à Pont-Audemer', url: 'https://fourez.notaires.fr/informations-et-conseils/comment-calculer-les-frais-d-acquisition-pour-un-bien-neuf-ou-en-vefa/1430' },
   },
@@ -100,7 +111,8 @@ export const SOURCES = {
   },
   evolution: {
     titre: 'Évolution des prix',
-    regle: "C'est votre hypothèse, pas une donnée officielle. La valeur de départ, −3 % par an, sert d'exemple. Appuyez-vous sur les ventes récentes du secteur.",
+    regle: "Le départ, −1,2 % par an, est le recul des prix des logements anciens mesuré par l'Insee sur un an au 3e trimestre 2026, pour toute la France. La suite reste votre hypothèse : appuyez-vous sur les ventes récentes du secteur.",
+    lien: { nom: 'Insee, prix des logements anciens au 3e trimestre 2026', url: 'https://www.insee.fr/fr/statistiques/9149846' },
   },
   ventesComparables: {
     titre: 'Ventes comparables',
@@ -129,7 +141,7 @@ export const SOURCES = {
   },
   evolutionLongue: {
     titre: 'Évolution future des prix',
-    regle: "C'est votre hypothèse : +1 % par an sert d'exemple. Pour repère, les prix des logements anciens ont reculé de 1,2 % sur un an au 3e trimestre 2026.",
+    regle: "C'est votre hypothèse : le calcul part de prix stables. L'Insee mesure un recul de 1,2 % sur un an au 3e trimestre 2026, repris dans le coût de l'attente, mais une seule année ne se prolonge pas sur trente ans. Essayez aussi une baisse et une hausse.",
     lien: { nom: 'Insee, prix des logements anciens au 3e trimestre 2026', url: 'https://www.insee.fr/fr/statistiques/9149846' },
   },
   irl: {
@@ -205,7 +217,7 @@ export const SOURCES = {
   prelevementsSociaux: {
     titre: 'Prélèvements sociaux',
     regle: "Pour les revenus de 2026, le taux est de 17,2 % sur les loyers d'une location nue, et de 18,6 % sur ceux d'un meublé non professionnel et sur les dividendes. La part de CSG déductible n'est pas comptée.",
-    lien: { nom: 'Hagnéré Patrimoine, prélèvements sociaux 2026', url: 'https://www.hagnere-patrimoine.fr/guides-patrimoine/comment-payer-moins-impots/lfss-2026-article-12-prelevements-sociaux' },
+    lien: { nom: 'Impôts.gouv, prélèvements sociaux des loyers', url: 'https://www.impots.gouv.fr/particulier/questions/je-donne-un-bien-en-location-dois-je-payer-des-prelevements-sociaux' },
   },
   societe: {
     titre: 'Impôt sur les sociétés',

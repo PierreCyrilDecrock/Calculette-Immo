@@ -378,6 +378,14 @@ tbody tr { border-top: 1px solid var(--creux) }
 .vers .date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; color: var(--encre) }
 .repere { padding: 1px 10px; border-radius: 11px; background: var(--fond); font-size: 13px; font-style: normal; font-weight: 600 }
 .repere.revoir { background: #ffcf3f; color: var(--nuit) }
+.profil { --accent: var(--s1) }
+.repere.confirmer { display: inline-block; background: #ffcf3f; color: var(--nuit); line-height: 1.7 }
+.pastilles { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 4px }
+.pastilles button { display: grid; align-items: center; min-height: 44px; padding: 0 }
+.pastilles .repere { background: var(--nuit); color: #fff }
+.points li { padding: 14px 0; border-top: 1px solid var(--creux) }
+.points b { display: block; margin-bottom: 4px; font-weight: 600 }
+.points p { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--doux) }
 .baremes .etat { font: 600 28px/1.1 var(--titre); margin-bottom: 6px }
 .baremes .bloc .bouton { margin-top: 16px; background: var(--nuit); color: #fff }
 .baremes .bloc .grand { margin: 4px 0 }

@@ -1,15 +1,17 @@
-import type { Dpe, Menage, Zone } from './calc/baremes'
+import { EVOLUTION_PRIX, type Dpe, type Menage, type Zone } from './calc/baremes'
+import type { Origine } from './calc/moteurs'
 import type { LogementPTZ, Sexe, TvaRevente } from './calc/projets'
+import type { Exoneration } from './cession'
 import { createContext, useContext } from 'react'
 
 /** Les valeurs de départ, qui servent d'exemple. Un chiffre saisi une fois suit d'une calculette à l'autre. */
 export const DEFAUT = {
   prix: 320_000, honoraires: 5, chargeAcquereur: false, sens: 'prix' as 'prix' | 'net',
   // plus-value
-  achat: 210_000, annees: 12, cedants: 2, residencePrincipale: false, diagnostics: 0,
+  achat: 210_000, origine: 'achat' as Origine, exoneration: 'aucune' as Exoneration, amortissementsDeduits: 0, annees: 12, cedants: 2, residencePrincipale: false, diagnostics: 0,
   acquisitionReelle: false, fraisAcquisition: 16_000, travauxReels: false, travauxVendeur: 20_000,
   // attente
-  mois: 6, evolution: -3, interets: 350, chargesMois: 180, fonciere: 1_400,
+  mois: 6, evolution: EVOLUTION_PRIX, interets: 350, chargesMois: 180, fonciere: 1_400,
   // financement
   revenus: 4_200, credits: 250, apport: 40_000, taux: 3.9, duree: 25, assurance: 0.3, montant: 250_000,
   dept: '69', neuf: false, primo: false, mobilier: 0,
@@ -26,7 +28,7 @@ export const DEFAUT = {
   // crédit en cours du vendeur
   capitalDu: 120_000, tauxPret: 1.8, exonereIndemnite: false, autresFrais: 1_000, mensualiteActuelle: 850,
   // acheter ou louer
-  loyerActuel: 1_100, evolutionPrix: 1, evolutionLoyer: 1.5, placement: 2.5, chargesProprio: 2_400, fraisRevente: 5,
+  loyerActuel: 1_100, evolutionPrix: 0, evolutionLoyer: 1.5, placement: 2.5, chargesProprio: 2_400, evolutionCharges: 1.5, fraisRevente: 5,
   // foyer, prêt à taux zéro et aides
   revenuFiscal: 34_000, personnes: 3, zone: 'B1' as Zone, logementPTZ: 'collectif' as LogementPTZ, prixPTZ: 230_000, travauxPTZ: 60_000, idf: false,
   ecartTaux: 0.5,

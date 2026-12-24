@@ -81,7 +81,7 @@ describe('solde après vente', () => {
 })
 
 describe('acheter ou louer', () => {
-  const e = { prix: 250_000, notaire: ancien, apport: 40_000, taux: 3.9, annees: 25, assurance: 0.3, loyer: 1_100, evolutionPrix: 1, evolutionLoyer: 1.5, placement: 2, charges: 2_000, fraisRevente: 5 }
+  const e = { prix: 250_000, notaire: ancien, apport: 40_000, taux: 3.9, annees: 25, assurance: 0.3, loyer: 1_100, evolutionPrix: 1, evolutionLoyer: 1.5, placement: 2, charges: 2_000, evolutionCharges: 0, fraisRevente: 5, garantiePct: 0, dossier: 0 }
   it('part avec un retard égal aux frais d’achat et de revente', () =>
     expect(p.acheterOuLouer(e).ecarts[0]).toBeCloseTo(-fraisNotaire(250_000, ancien).total - 12_500))
   it('suit un cas simple fait à la main', () => {
@@ -96,6 +96,21 @@ describe('acheter ou louer', () => {
     const r = p.acheterOuLouer({ ...e, apport: 900_000, evolutionPrix: 0, placement: 10, loyer: 0, charges: 0, fraisRevente: 0 })
     expect(r.ecarts[1]).toBeCloseTo(250_000 - (250_000 + fraisNotaire(250_000, ancien).total) * 1.1)
     expect(r.annee).toBeNull()
+  })
+  it('fait évoluer les charges du propriétaire', () => {
+    const f = { ...e, apport: 900_000, evolutionPrix: 0, evolutionLoyer: 0, placement: 0, loyer: 1_000, charges: 2_000 }
+    const fixe = p.acheterOuLouer(f).ecarts
+    const indexe = p.acheterOuLouer({ ...f, evolutionCharges: 10 }).ecarts
+    expect(indexe[1]).toBeCloseTo(fixe[1])
+    // Trois années à 2 000, 2 200 et 2 420 € au lieu de 2 000 €.
+    expect(fixe[3] - indexe[3]).toBeCloseTo(620)
+  })
+  it('compte la garantie et le dossier dans le prêt', () => {
+    const r = p.acheterOuLouer({ ...e, garantiePct: 1.3, dossier: 1_000 })
+    const sans = p.acheterOuLouer(e)
+    expect(r.emprunt).toBeCloseTo((sans.emprunt + 1_000) / 0.987)
+    expect(sans.ecarts[0] - r.ecarts[0]).toBeCloseTo(r.emprunt - sans.emprunt)
+    expect(p.acheterOuLouer({ ...e, apport: 900_000, garantiePct: 1.3, dossier: 1_000 }).emprunt).toBe(0)
   })
   it('avance quand le loyer monte et recule quand le placement rapporte plus', () => {
     const an = (m: object) => p.acheterOuLouer({ ...e, ...m }).annee ?? 99
@@ -156,14 +171,14 @@ describe('prêt à taux zéro', () => {
 })
 
 describe('variation de taux', () => {
-  const e = { revenus: 4_200, credits: 0, apport: 40_000, taux: 3.9, annees: 25, assurance: 0.3, notaire: ancien }
+  const e = { revenus: 4_200, credits: 0, apport: 40_000, taux: 3.9, annees: 25, assurance: 0.3, notaire: ancien, garantiePct: 1.3, dossier: 1_000 }
   it('fait baisser le budget quand le taux monte', () => {
     const b = [3, 3.5, 4, 4.5].map((taux) => p.budgetSelonTaux({ ...e, taux }).prix)
     expect(croissant([...b].reverse())).toBe(true)
   })
   it('emploie toute l’enveloppe', () => {
     const b = p.budgetSelonTaux(e)
-    expect(b.prix + fraisNotaire(b.prix, ancien).total).toBeCloseTo(b.capital + 40_000, 0)
+    expect(b.prix + fraisNotaire(b.prix, ancien).total).toBeCloseTo(b.capital * 0.987 - 1_000 + 40_000, 0)
     expect(mensualite(b.capital, 3.9, 25, 0.3).total).toBeCloseTo(4_200 * 0.35)
   })
 })
@@ -269,6 +284,24 @@ describe('comparatif fiscal', () => {
     expect(r.reelBic.impot).toBeGreaterThan(0)
     expect(r.reelBic.impot).toBeLessThan(r.reelFoncier.impot)
     expect(p.comparatifFiscal({ ...e, charges: 9_000 }).reelBic.impot).toBe(0)
+  })
+  it('déduit le prix des meubles de ce que laisse un meublé', () => {
+    const avec = p.comparatifFiscal({ ...e, meubles: 7_000 })
+    const sans = p.comparatifFiscal(e)
+    expect(sans.microBic!.net - avec.microBic!.net).toBeCloseTo(700)
+    expect(avec.reelBic.net).toBeCloseTo(10_000 - avec.reelBic.impot - 700)
+    expect(avec.reelFoncier.net).toBeCloseTo(sans.reelFoncier.net)
+  })
+  it('sépare ce qui reste dans la société de ce qui arrive aux associés', () => {
+    // Bénéfice de 5 350 €, IS de 15 %, puis 31,4 % sur le dividende.
+    const benefice = p.comparatifFiscal(e).sci
+    expect(benefice.enPoche).toBeCloseTo(5_350 * 0.85 * 0.686)
+    // Charges portées à 9 000 € : 3 000 € d'argent disponible, mais une perte comptable.
+    const perte = p.comparatifFiscal({ ...e, charges: 9_000 }).sci
+    expect(perte.net).toBeCloseTo(3_000)
+    expect(perte.enPoche).toBe(0)
+    expect(p.comparatifFiscal({ ...e, distribuer: false }).sci.enPoche).toBe(0)
+    expect(p.comparatifFiscal(e).reelBic.enPoche).toBe(p.comparatifFiscal(e).reelBic.net)
   })
   it('garde les taux 2026', () => expect(LOYERS).toMatchObject({ sociauxFoncier: 17.2, sociauxBic: 18.6, dividendes: 31.4 }))
 })

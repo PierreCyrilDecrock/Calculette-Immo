@@ -5,6 +5,8 @@ import type { CleSource } from '../calc/sources'
 import { DUREES_MARCHE, type DureeMarche } from '../donnees'
 import { aujourdhui, useEtat } from '../etat'
 import { dateLongue, eur, pluriel, pourcent } from '../format'
+import { INCERTITUDES } from '../incertitudes'
+import { PointsAConfirmer } from '../ui/AConfirmer'
 import { Pas } from '../ui/champs'
 import { FenetreSource } from '../ui/Info'
 import { Barre, Chevron } from './Barre'
@@ -41,6 +43,11 @@ export function Baremes({ jour = aujourdhui() }: { jour?: string }) {
               <span><b>{b.nom}</b><small>{b.valeur}</small><small className="date"><Repere retard={aRevoir(b.aRevoirLe, jour)} />{b.periode}</small></span><Chevron />
             </button>
           ))}
+        </section>
+        <section className="carte">
+          <h2>Points à confirmer</h2>
+          <p className="aide">Ce que l'application ne peut pas trancher seule. La même pastille apparaît dans les calculettes concernées.</p>
+          <PointsAConfirmer points={INCERTITUDES} />
         </section>
         <p className="aide">La mention « Estimation non contractuelle » et la date des barèmes figurent sur chaque résultat, présentation et PDF.</p>
       </main>

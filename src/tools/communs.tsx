@@ -2,6 +2,7 @@ import { DEPARTEMENTS, DPE, type Dpe } from '../calc/baremes'
 import { tauxDepartement } from '../calc/moteurs'
 import type { CleSource } from '../calc/sources'
 import type { DureeMarche } from '../donnees'
+import { estRecu, EXONERATIONS, type Exoneration } from '../cession'
 import { useDossier } from '../dossier'
 import { useEtat } from '../etat'
 import { moisAnnee, nombre, pourcent } from '../format'
@@ -10,6 +11,30 @@ import { Bascule, Choix, Curseur, Liste } from '../ui/champs'
 export const Prix = ({ label = 'Prix affiché' }: { label?: string }) => {
   const { d, modifier } = useDossier()
   return <Curseur label={label} valeur={d.prix} onChange={(prix) => modifier({ prix })} min={50_000} max={1_000_000} limite={20_000_000} pas={1_000} />
+}
+
+const VALEUR_DEPART = { achat: "Prix d'achat", heritage: 'Valeur dans la succession', donation: 'Valeur dans la donation' }
+
+/** Prix ou valeur de départ de la plus-value, et frais payés quand le bien a été reçu. */
+export function OrigineDuBien() {
+  const { d, modifier } = useDossier()
+  return (
+    <>
+      <Choix label="Origine du bien" info="forfaitsPV" valeur={d.origine} onChange={(origine) => modifier({ origine })} options={[['achat', 'Achat'], ['heritage', 'Héritage'], ['donation', 'Donation']]} />
+      <Curseur label={VALEUR_DEPART[d.origine]} valeur={d.achat} onChange={(achat) => modifier({ achat })} min={0} max={1_000_000} limite={20_000_000} pas={1_000} />
+      {estRecu(d) && <Curseur label="Droits et frais payés" valeur={d.fraisAcquisition} onChange={(fraisAcquisition) => modifier({ fraisAcquisition })} min={0} max={100_000} limite={2_000_000} pas={500} aide="Pour ce bien, avec justificatifs. Mettez 0 s'il n'y en a pas" />}
+    </>
+  )
+}
+
+export function AutresCas() {
+  const { d, modifier } = useDossier()
+  return (
+    <>
+      <Liste label="Exonération" info="exonerations" valeur={d.exoneration} onChange={(v) => modifier({ exoneration: v as Exoneration })} options={Object.entries(EXONERATIONS).map(([v, e]) => [v, e.nom])} aide={EXONERATIONS[d.exoneration].condition} />
+      <Curseur label="Amortissements déjà déduits" info="repriseAmortissements" valeur={d.amortissementsDeduits} onChange={(amortissementsDeduits) => modifier({ amortissementsDeduits })} min={0} max={200_000} limite={5_000_000} pas={500} aide="Bien loué en meublé au réel : montant des déclarations, sans les meubles" />
+    </>
+  )
 }
 
 export const Apport = () => {
@@ -79,6 +104,16 @@ export function Foyer() {
     <>
       <Curseur label="Revenu fiscal de référence" valeur={d.revenuFiscal} onChange={(revenuFiscal) => modifier({ revenuFiscal })} min={0} max={150_000} limite={5_000_000} pas={500} unite="€ / an" aide="Il figure sur l'avis d'impôt" />
       <Curseur label="Personnes dans le foyer" valeur={d.personnes} onChange={(n) => modifier({ personnes: Math.round(n) })} min={1} max={8} limite={15} pas={1} unite="" />
+    </>
+  )
+}
+
+export function FraisBancaires() {
+  const { d, modifier } = useDossier()
+  return (
+    <>
+      <Curseur label="Garantie du prêt" info="garantie" valeur={d.garantie} onChange={(garantie) => modifier({ garantie })} min={0} max={3} pas={0.1} unite="%" aide="Ordre de grandeur pour une caution : 1,3 % du prêt" />
+      <Curseur label="Frais de dossier" valeur={d.fraisDossier} onChange={(fraisDossier) => modifier({ fraisDossier })} min={0} max={3_000} limite={50_000} pas={50} />
     </>
   )
 }

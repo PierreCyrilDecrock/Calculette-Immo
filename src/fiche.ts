@@ -1,5 +1,6 @@
 import { DEPARTEMENTS, DPE } from './calc/baremes'
 import type { CleSource } from './calc/sources'
+import { estRecu, EXONERATIONS } from './cession'
 import type { Projet } from './donnees'
 import type { Dossier } from './dossier'
 import { nombre } from './format'
@@ -27,6 +28,7 @@ const credit: Champ[] = [
   taux('taux', 'Taux du crédit', { hypothese: true, info: 'tauxCredit' }),
   taux('assurance', 'Assurance emprunteur', { hypothese: true, limite: 3, unite: '% / an', info: 'assurance' }),
 ]
+const vendBienRecu = (d: Dossier) => vendAvecImpot(d) && estRecu(d)
 const vendAvecImpot = (d: Dossier) => !d.residencePrincipale
 
 export const FICHES: Record<Projet, Section[]> = {
@@ -44,9 +46,13 @@ export const FICHES: Record<Projet, Section[]> = {
     ] },
     { titre: "L'achat et le crédit", champs: [
       { genre: 'bascule', cle: 'residencePrincipale', label: 'Résidence principale', aide: 'Aucun impôt sur la plus-value', info: 'impotPV' },
-      euros('achat', "Prix d'achat", { si: vendAvecImpot }),
+      { genre: 'liste', cle: 'origine', label: 'Origine du bien', info: 'forfaitsPV', options: [['achat', 'Achat'], ['heritage', 'Héritage'], ['donation', 'Donation']], si: vendAvecImpot },
+      euros('achat', "Prix d'achat", { si: vendAvecImpot, aide: 'Valeur déclarée pour un bien reçu' }),
+      euros('fraisAcquisition', 'Droits et frais payés', { si: vendBienRecu, aide: "0 s'il n'y a pas de justificatif" }),
       { genre: 'nombre', cle: 'annees', label: 'Détenu depuis', unite: 'ans', min: 0, limite: 99, entier: true, aide: 'Années complètes', si: vendAvecImpot },
       { genre: 'nombre', cle: 'cedants', label: 'Nombre de vendeurs', unite: '', min: 1, limite: 20, entier: true, hypothese: true, si: vendAvecImpot },
+      { genre: 'liste', cle: 'exoneration', label: 'Autre exonération', deroulant: true, hypothese: true, info: 'exonerations', options: Object.entries(EXONERATIONS).map(([v, e]) => [v, e.nom]), si: vendAvecImpot },
+      euros('amortissementsDeduits', 'Amortissements déduits', { hypothese: true, info: 'repriseAmortissements', aide: 'Si le bien était loué en meublé au réel', si: vendAvecImpot }),
       euros('capitalDu', 'Reste à rembourser', { aide: '0 si le crédit est soldé' }),
       taux('tauxPret', 'Taux de ce crédit', { si: (d) => d.capitalDu > 0, info: 'indemnite' }),
       euros('autresFrais', 'Mainlevée et autres frais', { hypothese: true }),
@@ -112,11 +118,13 @@ export function valeurChamp(c: Champ, d: Dossier) {
 
 export const FAMILLE: Record<Projet, Categorie> = { vendre: 'vendeur', acheter: 'acheteur', investir: 'investisseur' }
 
+const ACHAT = (d: Dossier): (keyof Dossier)[] => ['origine', 'achat', 'annees', ...(estRecu(d) ? ['fraisAcquisition'] as const : [])]
+
 /** Ce qu'il faut savoir du client pour qu'un résultat ne repose pas sur l'exemple de départ. */
 const REQUIS: Record<string, (d: Dossier, saisi: Partial<Dossier>) => (keyof Dossier)[]> = {
   'net-vendeur': () => ['prix', 'honoraires'],
-  'solde-vente': (d) => ['prix', 'honoraires', 'capitalDu', ...(d.residencePrincipale ? [] : ['achat', 'annees'] as const), ...(d.capitalDu > 0 ? ['tauxPret'] as const : [])],
-  'plus-value': (d) => (d.residencePrincipale ? ['prix'] : ['prix', 'honoraires', 'achat', 'annees']),
+  'solde-vente': (d) => ['prix', 'honoraires', 'capitalDu', ...(d.residencePrincipale ? [] : ACHAT(d)), ...(d.capitalDu > 0 ? ['tauxPret'] as const : [])],
+  'plus-value': (d) => (d.residencePrincipale ? ['prix'] : ['prix', 'honoraires', ...ACHAT(d)]),
   'prix-affiche': () => ['prix', 'dept'],
   'cout-attente': () => ['prix', 'interets', 'chargesMois', 'fonciere'],
   estimation: () => ['surface', 'prixA', 'surfaceA', 'prixB', 'surfaceB', 'prixC', 'surfaceC'],

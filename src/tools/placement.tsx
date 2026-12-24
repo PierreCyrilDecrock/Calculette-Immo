@@ -14,6 +14,8 @@ import type { Outil } from './type'
 const NOMS: Record<Regime, string> = {
   microFoncier: 'Location nue, micro-foncier', reelFoncier: 'Location nue, au réel', microBic: 'Meublé LMNP, micro-BIC', reelBic: 'Meublé LMNP, au réel', sci: "SCI à l'impôt sur les sociétés",
 }
+/** Le net d'une SCI reste dans la société tant qu'il n'est pas versé aux associés. */
+const nomNet = (r: Regime) => (r === 'sci' ? 'SCI, argent dans la société' : NOMS[r])
 const PERIODE = 10
 const enPhrase = (r: Regime) => (r === 'sci' ? NOMS[r] : NOMS[r][0].toLowerCase() + NOMS[r].slice(1))
 
@@ -60,16 +62,23 @@ function ChampsFiscal() {
 function VisuelFiscal() {
   const { d } = useDossier()
   const { possibles, exclus } = fiscal(d)
+  const sci = possibles.find((p) => p.regime === 'sci')!
   return (
     <>
-      <p className="aide">Loyers nets de charges et d'impôt, en moyenne par an sur {PERIODE} ans, avant remboursement du crédit.</p>
-      <Cascade etapes={possibles.map((p) => ({ nom: NOMS[p.regime], valeur: p.net, type: 'total' }))} />
+      <p className="aide">Loyers nets de charges et d'impôt, en moyenne par an sur {PERIODE} ans, avant remboursement du crédit. Le prix des meubles est déduit.</p>
+      <Cascade etapes={possibles.map((p) => ({ nom: nomNet(p.regime), valeur: p.net, type: 'total' }))} />
       <h3>Impôt moyen par an</h3>
       <dl className="lignes">
         {possibles.map((p) => (
           <div key={p.regime}><dt>{NOMS[p.regime]}<Info cle={p.regime === 'sci' ? 'societe' : p.regime.endsWith('Bic') ? 'locationMeublee' : 'locationNue'} /></dt><dd>{eur(p.impot)}</dd></div>
         ))}
       </dl>
+      <h3>Ce que la SCI peut vous verser</h3>
+      <dl className="lignes">
+        <div><dt>Reste dans la société, après impôt</dt><dd>{eur(sci.net - sci.enPoche)}</dd></div>
+        <div><dt>Versé aux associés de la SCI, net d'impôt</dt><dd>{eur(sci.enPoche)}</dd></div>
+      </dl>
+      <p className="aide">{d.distribuer ? 'Une société ne peut verser que ses bénéfices comptables. Les intérêts et l’amortissement peuvent les effacer, même quand il reste de l’argent.' : 'Vous avez choisi de garder les bénéfices dans la société.'}</p>
       {exclus.length > 0 && <p className="aide">Non proposé, car les loyers dépassent le plafond : {exclus.map(enPhrase).join(', ')}.</p>}
       <p className="alerte"><b>La revente change la donne.</b> En LMNP au réel, l'amortissement déduit augmente la plus-value imposable. En SCI à l'impôt sur les sociétés, elle se calcule sur la valeur comptable, sans abattement pour durée de détention.</p>
     </>
@@ -87,13 +96,15 @@ export const outilFiscal: Outil = {
     const [premier, second] = possibles
     const dernier = possibles.at(-1)!
     return {
-      label: `Net d'impôt par an, ${enPhrase(premier.regime)}`,
+      label: premier.regime === 'sci' ? "Net d'impôt par an, dans la SCI" : `Net d'impôt par an, ${enPhrase(premier.regime)}`,
       valeur: premier.net,
       format: eur,
-      phrase: `C'est ${eur(premier.net - dernier.net)} de plus par an que le régime le moins favorable, ${enPhrase(dernier.regime)}.`,
+      phrase: premier.regime === 'sci'
+        ? `Cet argent reste dans la société : ${eur(premier.enPoche)} par an au plus arrivent sur votre compte, après impôt.`
+        : `C'est ${eur(premier.net - dernier.net)} de plus par an que le régime le moins favorable, ${enPhrase(dernier.regime)}.`,
       faits: [
         { nom: 'Impôt moyen par an', valeur: eur(premier.impot) },
-        { nom: `Deuxième : ${NOMS[second.regime]}`, valeur: eur(second.net) },
+        { nom: `Deuxième : ${nomNet(second.regime)}`, valeur: eur(second.net) },
         { nom: `Gain sur ${PERIODE} ans`, valeur: eur((premier.net - dernier.net) * PERIODE) },
       ],
     }
@@ -102,7 +113,7 @@ export const outilFiscal: Outil = {
   Visuel: VisuelFiscal,
   sources: ['locationNue', 'locationMeublee', 'prelevementsSociaux', 'societe', 'amortissement'],
   titreVisuel: 'Ce que chaque régime vous laisse',
-  note: `Comparaison sur ${PERIODE} ans, hors revente, aux règles des revenus 2026. L'amortissement est simplifié : ${LOYERS.amortissement.terrain} % de terrain, immeuble sur ${LOYERS.amortissement.immeuble} ans, travaux sur ${LOYERS.amortissement.travaux} ans, meubles sur ${LOYERS.amortissement.meubles} ans. Les travaux sont supposés déductibles. Une SCI à l'impôt sur le revenu suit les règles de la location nue. Les dispositifs d'aide au bailleur, comme le statut Jeanbrun, ne sont pas comptés. À confirmer avec un expert-comptable.`,
+  note: `Comparaison sur ${PERIODE} ans, hors revente, aux règles des revenus 2026. L'amortissement est simplifié : ${LOYERS.amortissement.terrain} % de terrain, immeuble sur ${LOYERS.amortissement.immeuble} ans, travaux sur ${LOYERS.amortissement.travaux} ans, meubles sur ${LOYERS.amortissement.meubles} ans. Les travaux sont supposés déductibles. Le prix des meubles est réparti sur la période. Une SCI à l'impôt sur le revenu suit les règles de la location nue. Les dispositifs d'aide au bailleur, comme le statut Jeanbrun, ne sont pas comptés. À confirmer avec un expert-comptable.`,
 }
 
 /* ---------- Courte durée ---------- */

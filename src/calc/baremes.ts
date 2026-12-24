@@ -32,8 +32,10 @@ export const EMOLUMENTS = [
 export const TVA = 20
 /** Contribution de sécurité immobilière. */
 export const CSI = { taux: 0.1, minimum: 15 }
-/** Estimation des formalités et débours (cadastre, état hypothécaire, urbanisme). */
+/** Estimation des formalités, TVA comprise, et des débours (cadastre, état hypothécaire, urbanisme). */
 export const DEBOURS = 1_200
+/** Forfait du notaire pour les formalités d'une vente, hors taxes. Il fait partie des 1 200 € ci-dessus. */
+export const FORMALITES_HT = 339.58
 
 /** Plus-value des particuliers : règles 2026, maintenues par le budget 2027. */
 export const PLUS_VALUE = {
@@ -42,8 +44,15 @@ export const PLUS_VALUE = {
   forfaitAcquisition: 7.5,
   forfaitTravaux: 15,
   anneesForfaitTravaux: 5,
+  /** Pour la part de chaque vendeur. */
   prixExonere: 15_000,
 }
+
+/**
+ * Évolution annuelle des prix proposée au départ dans le coût de l'attente. Sur trente ans, Acheter ou louer part de prix stables.
+ * Logements anciens, sur un an, au 3e trimestre 2026 (Insee).
+ */
+export const EVOLUTION_PRIX = -1.2
 
 /** Règles du Haut Conseil de stabilité financière : assurance comprise. */
 export const HCSF = { effortMax: 35, dureeMax: 25 }

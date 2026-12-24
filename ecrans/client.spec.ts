@@ -21,6 +21,7 @@ async function creerVendeurs(page: Page, nom = 'Claire et Julien Martin') {
     'Taux de ce crédit': '1,8', 'Intérêts et assurance': '350', 'Charges et entretien': '180', 'Taxe foncière': '1 400',
   })
   await page.getByRole('combobox', { name: 'Département' }).selectOption({ label: '69 · Rhône et Lyon' })
+  await page.getByRole('radio', { name: 'Achat', exact: true }).check()
 }
 
 test('une fiche saisie une fois remplit les calculettes et survit au rechargement', async ({ page }) => {
@@ -99,12 +100,27 @@ test('la présentation se parcourt et son curseur recalcule', async ({ page }) =
   await page.getByRole('button', { name: 'Suivant' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Où vont vos')
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('.montant')).toHaveText(/8\s717/)
+  await expect(page.locator('.montant')).toHaveText(/5\s806/)
   await page.getByRole('slider').press('End')
-  await expect(page.locator('.montant')).toHaveText(/17\s360/)
+  await expect(page.locator('.montant')).toHaveText(/11\s600/)
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeHidden()
   await page.getByRole('link', { name: 'Quitter la présentation' }).click()
   await expect(page.locator('.client')).toBeVisible()
+})
+
+test('un bien hérité demande les frais payés avant d’annoncer un solde', async ({ page }) => {
+  await creerVendeurs(page)
+  await page.getByRole('radio', { name: 'Héritage', exact: true }).check()
+  await expect(page.locator('.fiche > footer')).not.toContainText(/169\s656/)
+  await remplir(page, { 'Droits et frais payés': '0' })
+  await sansDebordement(page)
+  await ouvrir(page, 'plus-value', 'Plus-value')
+  // 304 000 - 210 000 - 31 500 = 62 500 € ; à 12 ans, 58 % à 19 % et 88,45 % à 17,2 %.
+  await expect(page.locator('.grand .sr')).toHaveText(/16\s396/)
+  await page.locator('.pastilles').getByRole('button', { name: 'À confirmer par un notaire' }).click()
+  await expect(page.locator('#a-confirmer')).toBeInViewport()
+  await expect(page.locator('#a-confirmer')).toContainText('Bien hérité ou reçu en donation')
+  await sansDebordement(page)
 })
 
 test('le PDF porte le nom du mandataire et se télécharge', async ({ page, isMobile }) => {

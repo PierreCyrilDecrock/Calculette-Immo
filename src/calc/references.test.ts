@@ -128,8 +128,9 @@ describe('frais de notaire', () => {
   it('décompose un achat de 250 000 € dans le Rhône', () => {
     const f = m.fraisNotaire(250_000, ancien)
     expect(f.taxes).toBeCloseTo(250_000 * 0.063185)
-    expect(f.notaire).toBeCloseTo(2_394.75 * 1.2)
-    expect(f.debours).toBeCloseTo(1_200 + 250)
+    expect(f.notaire).toBeCloseTo((2_394.75 + 339.58) * 1.2)
+    // 1 200 € de formalités et débours, dont 407,50 € reviennent au notaire.
+    expect(f.notaire - 2_394.75 * 1.2 + f.debours).toBeCloseTo(1_200 + 250)
     expect(f.total).toBeCloseTo(f.taxes + f.notaire + f.debours)
   })
   it('calcule le neuf sur le prix hors taxes', () =>
@@ -202,5 +203,81 @@ describe('commission nette', () => {
       const c = m.commissionNette({ ...e, versementLiberatoire })
       expect(c.tva + c.reseau + c.cotisations + c.formation + c.impot + c.frais + c.net).toBeCloseTo(18_000)
     }
+  })
+})
+
+describe('plus-value : origine du bien, amortissements et exonérations', () => {
+  const base = { prixVente: 300_000, fraisVente: 0, prixAchat: 200_000, annees: 10, cedants: 1, residencePrincipale: false, fraisAcquisition: null, travaux: null }
+  it.each(['heritage', 'donation'] as const)('n’accorde pas le forfait de frais d’achat à un bien reçu : %s', (origine) => {
+    const r = m.plusValue({ ...base, origine })
+    expect(r.acquisition).toBe(0)
+    // 300 000 - 200 000 - 30 000 = 70 000 ; abattements de 30 % et 8,25 %
+    expect(r.brute).toBe(70_000)
+    expect(r.total).toBeCloseTo(49_000 * 0.19 + 70_000 * 0.9175 * 0.172)
+  })
+  it('retient les frais réellement payés pour un bien reçu, et garde le forfait pour un achat', () => {
+    expect(m.plusValue({ ...base, origine: 'heritage', fraisAcquisition: 9_000 }).brute).toBe(61_000)
+    expect(m.plusValue({ ...base, origine: 'achat' }).acquisition).toBe(15_000)
+  })
+  it('ajoute les amortissements du meublé à la plus-value, sans changer les forfaits', () => {
+    const e = { ...base, annees: 12 }
+    const avant = m.plusValue(e)
+    const apres = m.plusValue({ ...e, amortissements: 40_000 })
+    expect(apres.brute - avant.brute).toBe(40_000)
+    expect(apres.acquisition).toBe(avant.acquisition)
+    // 12 ans : abattements de 42 % et 11,55 %
+    expect(apres.impot + apres.sociaux - avant.impot - avant.sociaux).toBeCloseTo(40_000 * 0.58 * 0.19 + 40_000 * 0.8845 * 0.172)
+  })
+  it('peut faire naître une plus-value sur une vente à perte', () => {
+    const e = { ...base, prixVente: 200_000, annees: 3 }
+    expect(m.plusValue(e).brute).toBe(0)
+    expect(m.plusValue({ ...e, amortissements: 20_000 }).brute).toBe(5_000)
+  })
+  it('n’a plus rien à payer quand une autre exonération s’applique', () =>
+    expect(m.plusValue({ ...base, exoneration: true }).total).toBe(0))
+  it('apprécie le seuil de 15 000 € sur la part de chaque vendeur', () => {
+    const e = { ...base, prixVente: 60_000, prixAchat: 20_000, annees: 8 }
+    expect(m.plusValue({ ...e, cedants: 4 }).total).toBe(0)
+    expect(m.plusValue({ ...e, cedants: 3 }).total).toBeGreaterThan(0)
+    expect(m.plusValue({ ...e, prixVente: 60_004, cedants: 4 }).total).toBeGreaterThan(0)
+  })
+})
+
+describe('frais bancaires dans la capacité d’achat', () => {
+  const banque = { garantiePct: 1.3, dossier: 1_000 }
+  it('retire du prêt la garantie et le dossier', () => {
+    expect(m.enveloppeAchat(200_000, 40_000, banque)).toBeCloseTo(200_000 * 0.987 - 1_000 + 40_000)
+    expect(m.enveloppeAchat(200_000, 0, { garantiePct: 0, dossier: 0 })).toBe(200_000)
+  })
+  it('garde tout l’apport quand le prêt ne couvre pas ses propres frais', () => {
+    expect(m.enveloppeAchat(0, 40_000, banque)).toBe(40_000)
+    expect(m.enveloppeAchat(500, 40_000, banque)).toBe(40_000)
+  })
+  it.each([100_000, 220_000, 450_000])('retombe sur le même emprunt que le budget total, pour %s € empruntés', (capital) => {
+    const prix = m.prixMaximum(m.enveloppeAchat(capital, 40_000, banque), ancien)
+    const b = m.budgetTotal({ ...ancien, ...banque, prix, honorairesPct: 0, chargeAcquereur: false, travaux: 0, apport: 40_000 })
+    expect(b.emprunt).toBeCloseTo(capital, 0)
+  })
+  it('ne compte aucun frais sans besoin d’emprunt', () => {
+    expect(m.empruntPour(0, banque)).toBe(0)
+    expect(m.empruntPour(98_700 - 1_000, banque)).toBeCloseTo(100_000)
+  })
+})
+
+describe('taux d’effort', () => {
+  it('compte les autres crédits du foyer', () => {
+    expect(m.tauxEffort(1_000, 250, 5_000)).toBeCloseTo(25)
+    expect(m.tauxEffort(1_000, 0, 5_000)).toBeCloseTo(20)
+  })
+})
+
+describe('rémunération du notaire', () => {
+  it('sépare les émoluments, les formalités et les débours sans changer le total', () => {
+    const f = m.fraisNotaire(320_000, ancien)
+    // 2 394,75 € pour 250 000 €, puis 0,799 % ; 339,58 € de formalités, hors taxes.
+    expect(f.notaireHT).toBeCloseTo(2_394.75 + 559.3 + 339.58)
+    expect(f.notaire).toBeCloseTo(f.notaireHT * 1.2)
+    expect(f.debours).toBeCloseTo(1_200 - 407.496 + 320)
+    expect(f.taxes + f.notaire + f.debours).toBeCloseTo(f.total)
   })
 })

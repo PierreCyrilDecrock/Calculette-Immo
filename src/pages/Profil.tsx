@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { COULEURS, type Couleur } from '../donnees'
 import { useEtat } from '../etat'
+import { Pastille } from '../ui/AConfirmer'
+import { Bascule } from '../ui/champs'
 import { Barre } from './Barre'
 import { Texte } from './Fiche'
 
@@ -56,7 +58,16 @@ export function Profil() {
           <Texte label="Téléphone" type="tel" valeur={p.telephone} onChange={(telephone) => majProfil({ telephone })} />
           <Texte label="E-mail" type="email" valeur={p.email} onChange={(email) => majProfil({ email })} />
           <Texte label="Réseau" valeur={p.reseau} onChange={(reseau) => majProfil({ reseau })} />
-          <Texte label="N° RSAC" aide="En bas du PDF" valeur={p.rsac} onChange={(rsac) => majProfil({ rsac })} />
+          <Bascule label="Entrepreneur individuel" aide="Ajoute « EI » après votre nom" valeur={p.ei} onChange={(ei) => majProfil({ ei })} />
+        </section>
+        <section className="carte">
+          <h2>Mentions du PDF</h2>
+          <Pastille par="votre réseau" />
+          <p className="aide">En bas de chaque page. Votre réseau a la formule exacte à utiliser.</p>
+          <Texte label="N° RSAC" valeur={p.rsac} onChange={(rsac) => majProfil({ rsac })} />
+          <Texte label="Ville du RSAC" valeur={p.rsacLieu} onChange={(rsacLieu) => majProfil({ rsacLieu })} />
+          <Texte label="Agence" aide="Nom et n° de carte T" valeur={p.agence} onChange={(agence) => majProfil({ agence })} />
+          <Texte label="Garant financier" aide="Celui de l'agence" valeur={p.garant} onChange={(garant) => majProfil({ garant })} />
         </section>
         <fieldset className="carte">
           <legend className="sr">Couleur du PDF</legend>

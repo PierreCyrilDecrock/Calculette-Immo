@@ -16,6 +16,7 @@ import { Fiche } from './pages/Fiche'
 import { contenuPdf, nomFichier, outilsPrets } from './pdf/contenu'
 import { creerPdf } from './pdf/document'
 import { OUTILS } from './tools'
+import { INCERTITUDES, incertitudesDe } from './incertitudes'
 import { solde } from './tools/mandat'
 import { sourceAffichee } from './ui/sources'
 
@@ -24,7 +25,7 @@ beforeAll(() => vi.stubGlobal('matchMedia', () => ({ matches: true })))
 /** Les espaces insécables gênent la lecture des tests. */
 const n = (s: string) => s.replace(/\u00a0/g, ' ')
 
-const VENTE: Partial<Dossier> = { prix: 320_000, honoraires: 5, dept: '69', achat: 210_000, annees: 12, capitalDu: 120_000, tauxPret: 1.8, interets: 350, chargesMois: 180, fonciere: 1_400 }
+const VENTE: Partial<Dossier> = { prix: 320_000, honoraires: 5, dept: '69', origine: 'achat', achat: 210_000, annees: 12, capitalDu: 120_000, tauxPret: 1.8, interets: 350, chargesMois: 180, fonciere: 1_400 }
 const ACHAT: Partial<Dossier> = { revenus: 4_200, credits: 250, apport: 40_000, dept: '69', prix: 320_000 }
 const LOCATION: Partial<Dossier> = { prixLoc: 180_000, travauxLoc: 5_000, dept: '69', loyer: 950, chargesLoc: 900, fonciereLoc: 1_000, apportLoc: 40_000 }
 const SAISIS: Record<Projet, Partial<Dossier>> = { vendre: VENTE, acheter: ACHAT, investir: LOCATION }
@@ -47,6 +48,115 @@ describe('plus-value : deux calculettes, un seul impôt', () => {
             expect(solde(d).impot).toBeCloseTo(outil('plus-value').resultat(d).valeur)
             expect(fait(d, 'solde-vente', 'Impôt sur la plus-value')).toBe(`${Math.round(outil('plus-value').resultat(d).valeur).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')}\u00a0€`)
           }
+  })
+})
+
+describe('plus-value : origine, exonérations et amortissements', () => {
+  const html = (saisi: Partial<Dossier>) => n(outil('plus-value').resultat({ ...DEFAUT, ...saisi }).phrase)
+  it('donne le même impôt dans les deux calculettes', () => {
+    for (const origine of ['achat', 'heritage', 'donation'] as const)
+      for (const exoneration of ['aucune', 'premiereVente', 'retraite', 'ehpad'] as const)
+        for (const amortissementsDeduits of [0, 40_000]) {
+          const d = { ...DEFAUT, origine, exoneration, amortissementsDeduits, fraisAcquisition: 5_000 }
+          const { valeur } = outil('plus-value').resultat(d)
+          expect(solde(d).impot).toBeCloseTo(valeur)
+          if (exoneration === 'aucune') expect(valeur).toBeGreaterThan(0)
+          else expect(valeur).toBe(0)
+        }
+  })
+  it('compte les frais réels d’un bien reçu, et le forfait d’un bien acheté', () => {
+    const impot = (saisi: Partial<Dossier>) => outil('plus-value').resultat({ ...DEFAUT, honoraires: 0, prix: 300_000, achat: 200_000, annees: 10, cedants: 1, ...saisi }).valeur
+    expect(impot({})).toBeCloseTo(15_994.55, 1)
+    expect(impot({ origine: 'heritage', fraisAcquisition: 0 })).toBeCloseTo(20_356.7, 1)
+    expect(impot({ origine: 'heritage', fraisAcquisition: 15_000 })).toBeCloseTo(15_994.55, 1)
+  })
+  it('nomme l’exonération retenue', () => {
+    expect(html({ exoneration: 'premiereVente' })).toMatch(/première vente.*notaire/i)
+    expect(html({ exoneration: 'ehpad' })).toMatch(/Ehpad/)
+  })
+  it('demande l’origine du bien, puis les frais payés s’il a été reçu', () => {
+    const { origine: _, ...sans } = VENTE
+    for (const id of ['plus-value', 'solde-vente']) {
+      expect(manquants(outil(id), dossier('vendre', sans), sans)).toEqual(['origine'])
+      const recu: Partial<Dossier> = { ...VENTE, origine: 'heritage' }
+      expect(manquants(outil(id), dossier('vendre', recu), recu)).toEqual(['fraisAcquisition'])
+    }
+    const champs = (saisi: Partial<Dossier>) => visibles('vendre', dossier('vendre', saisi)).flatMap((s) => s.champs.map((c) => c.cle))
+    expect(champs(VENTE)).not.toContain('fraisAcquisition')
+    expect(champs({ ...VENTE, origine: 'donation' })).toContain('fraisAcquisition')
+    expect(champs({ ...VENTE, residencePrincipale: true })).not.toContain('origine')
+  })
+})
+
+describe('textes et calculs corrigés', () => {
+  const phrase = (id: string, saisi: Partial<Dossier> = {}) => n(outil(id).resultat({ ...DEFAUT, ...saisi }).phrase)
+  const page = (id: string, saisi: Partial<Dossier> = {}) => n(renderToStaticMarkup(
+    <DossierContexte.Provider value={{ d: { ...DEFAUT, ...saisi }, modifier: () => {}, effacer: () => {} }}><Page outil={outil(id)} /></DossierContexte.Provider>))
+  it('annonce le même emprunt au prix maximum que le budget total', () => {
+    const c = outil('capacite-emprunt').resultat(DEFAUT).valeur
+    const max = budgetTotal({ prix: c, honorairesPct: 0, chargeAcquereur: false, travaux: 0, garantiePct: DEFAUT.garantie, dossier: DEFAUT.fraisDossier, apport: DEFAUT.apport, dept: '69', neuf: false, primo: false, mobilier: 0 })
+    expect(n(outil('capacite-emprunt').resultat(DEFAUT).faits[0].valeur)).toBe(`${Math.round(max.emprunt).toLocaleString('fr-FR').replace(/\u202f/g, ' ')} €`)
+  })
+  it('donne le même prix maximum dans la variation de taux', () =>
+    expect(phrase('variation-taux')).toContain('239 646 €'))
+  it('réserve l’accord de la banque', () => {
+    expect(phrase('capacite-emprunt')).toMatch(/sous réserve de l'accord de la banque/i)
+    expect(essentiel('acheter', dossier('acheter', ACHAT), ACHAT)!.suite).toMatch(/sous réserve de l'accord de la banque/)
+  })
+  it('part de la mesure de l’Insee à court terme, et de prix stables sur trente ans', () => {
+    expect(DEFAUT.evolution).toBe(-1.2)
+    expect(DEFAUT.evolutionPrix).toBe(0)
+    expect(outil('acheter-louer').resultat(DEFAUT).valeur).toBe(30)
+  })
+  it('présente le coût de l’attente comme dépendant d’une hypothèse', () => {
+    expect(phrase('cout-attente')).toMatch(/^Si les prix baissent de 1,2 % par an/)
+    expect(phrase('cout-attente', { evolution: 0 })).toMatch(/^Si les prix restent stables/)
+    expect(phrase('cout-attente', { evolution: 1 })).toMatch(/^Même si les prix montent de 1 % par an/)
+  })
+  it('compte les autres crédits dans l’effort du relais', () => {
+    const effort = (credits: number) => Number(/Effort pendant la transition.*?<b>([\d,]+)/.exec(page('pret-relais', { credits }))![1].replace(',', '.'))
+    expect(effort(420) - effort(0)).toBeCloseTo(10, 1)
+  })
+  it('donne la rémunération du notaire hors taxes', () => {
+    expect(phrase('frais-notaire')).toContain('3 294 € hors taxes')
+    expect(phrase('frais-notaire')).not.toContain('garde')
+  })
+  it('dit que l’argent de la SCI reste dans la société', () => {
+    expect(page('comparatif-fiscal')).toContain('dans la société')
+    expect(page('comparatif-fiscal')).toContain('Versé aux associés de la SCI')
+    // Le meublé devient peu rentable : la SCI passe en tête.
+    expect(phrase('comparatif-fiscal', { supplementMeuble: 0, tmiFoyer: 45, meubles: 100_000 })).toMatch(/reste dans la société/)
+  })
+})
+
+describe('points à confirmer', () => {
+  it('désignent une calculette existante et une personne', () => {
+    expect(new Set(INCERTITUDES.map((i) => i.id)).size).toBe(INCERTITUDES.length)
+    for (const i of INCERTITUDES) {
+      expect(i.outils.length).toBeGreaterThan(0)
+      for (const id of i.outils) expect(OUTILS.some((o) => o.id === id)).toBe(true)
+      expect(i.detail.length).toBeGreaterThan(40)
+    }
+  })
+  it('n’apparaissent que dans les cas concernés', () => {
+    const ids = (id: string, saisi: Partial<Dossier> = {}) => incertitudesDe(id, { ...DEFAUT, ...saisi }).map((i) => i.id)
+    expect(ids('net-vendeur')).toEqual([])
+    expect(ids('plus-value')).toEqual(['parts'])
+    expect(ids('plus-value', { cedants: 1 })).toEqual([])
+    expect(ids('plus-value', { residencePrincipale: true })).toEqual([])
+    expect(ids('plus-value', { cedants: 1, origine: 'heritage', amortissementsDeduits: 1, exoneration: 'ehpad' })).toEqual(['bienRecu', 'exoneration', 'reprise'])
+    expect(ids('frais-notaire')).toEqual(['debours'])
+    expect(ids('frais-notaire', { mobilier: 5_000 })).toContain('mobilier')
+    expect(ids('frais-notaire', { dept: '14' })).toContain('local')
+    expect(ids('frais-notaire', { dept: '974' })).toContain('local')
+  })
+  it('se repèrent dans la calculette et dans la liste complète', () => {
+    const rendre = (noeud: React.ReactNode, d = DEFAUT) =>
+      renderToStaticMarkup(<DossierContexte.Provider value={{ d, modifier: () => {}, effacer: () => {} }}>{noeud}</DossierContexte.Provider>)
+    expect(rendre(<Page outil={outil('viager')} />)).toContain('À confirmer par un notaire')
+    expect(rendre(<Page outil={outil('net-vendeur')} />)).not.toContain('À confirmer par')
+    const liste = rendre(<Baremes jour="2026-12-24" />)
+    for (const i of INCERTITUDES) expect(liste).toContain(`À confirmer par ${i.par.replace("'", '&#x27;')}`)
   })
 })
 
@@ -82,6 +192,8 @@ describe('dossier du client', () => {
     expect(lireClients([{ id: 'b', dossiers: null }])[0].dossiers).toEqual({})
     expect(lireClients(JSON.parse(JSON.stringify([client()])))).toEqual([client()])
     expect(lireProfil(null)).toEqual(PROFIL_VIDE)
+    expect(lireProfil({ nom: 'A' }).ei).toBe(true)
+    expect(lireProfil({ nom: 'A', ei: false }).ei).toBe(false)
     expect(lireProfil({ nom: 'A', logo: 'javascript:alert(1)', couleur: 'toString' })).toEqual({ ...PROFIL_VIDE, nom: 'A' })
   })
   it('reconnaît une fiche vierge et écrit les initiales', () => {
@@ -150,7 +262,7 @@ describe('bilan et présentation', () => {
   })
   it('annonce le même montant que la calculette', () => {
     expect(n(essentiel('vendre', dossier('vendre', VENTE), VENTE)!.valeur)).toBe('169 656 €')
-    expect(n(essentiel('acheter', dossier('acheter', ACHAT), ACHAT)!.valeur)).toBe('243 276 €')
+    expect(n(essentiel('acheter', dossier('acheter', ACHAT), ACHAT)!.valeur)).toBe('239 646 €')
     for (const p of ['vendre', 'acheter', 'investir'] as const) {
       const d = dossier(p, SAISIS[p])
       const r = outil({ vendre: 'solde-vente', acheter: 'capacite-emprunt', investir: 'rentabilite' }[p]).resultat(d)
@@ -192,7 +304,7 @@ describe('bilan et présentation', () => {
       const e = ecrans('vendre', dossier('vendre', saisi), saisi).at(-1)!
       return e.genre === 'glisse' ? e.calcul(6) : null
     }
-    expect(n(g(VENTE)!.valeur)).toBe('8 717 €')
+    expect(n(g(VENTE)!.valeur)).toBe('5 806 €')
     expect(g({ ...VENTE, evolution: 5 })!.titre).toContain('rapporterait')
   })
   it('place les étiquettes sans chevauchement ni débordement', () => {
@@ -211,12 +323,16 @@ describe('PDF', () => {
   const contenu = (p: Projet = 'vendre', plus: Partial<Parameters<typeof contenuPdf>[0]> = {}) => {
     const saisi = SAISIS[p]
     const d = dossier(p, saisi)
-    return contenuPdf({ client: client(p), d, saisi, choix: new Set(OUTILS.map((o) => o.id)), sources: true, mot: ' Merci. ', profil: { ...PROFIL_VIDE, nom: 'Agent Exemple', rsac: '123' }, marche: MARCHE_DEFAUT, jour: '2026-12-24', ...plus })
+    return contenuPdf({ client: client(p), d, saisi, choix: new Set(OUTILS.map((o) => o.id)), sources: true, mot: ' Merci. ', profil: { ...PROFIL_VIDE, nom: 'Agent Exemple', rsac: '123', rsacLieu: 'Lyon' }, marche: MARCHE_DEFAUT, jour: '2026-12-24', ...plus })
   }
   it("porte la mention, la date et la signature", () => {
     const c = contenu()
     expect(c.mention).toBe('Estimation non contractuelle, établie le 24 décembre 2026. Barèmes vérifiés le 24 décembre 2026.')
-    expect(c.signature).toBe('Agent Exemple · RSAC 123')
+    expect(c.signature).toBe('Agent Exemple EI · Agent commercial · RSAC Lyon 123')
+    expect(c.agence).toBe('')
+    const agence = contenu('vendre', { profil: { ...PROFIL_VIDE, nom: 'Agent Exemple', ei: false, agence: 'Agence Exemple, carte T 0000', garant: 'Garant Exemple' } })
+    expect(agence.signature).toBe('Agent Exemple · Agent commercial')
+    expect(agence.agence).toBe('Agence Exemple, carte T 0000 · Garantie financière : Garant Exemple')
     expect(c.mot).toBe('Merci.')
   })
   it('ne contient que les résultats choisis et prêts, avec leurs sources', () => {
@@ -224,7 +340,7 @@ describe('PDF', () => {
     expect(c.vedette).toBeNull()
     expect(c.repartition).toBeNull()
     expect(c.blocs.map((b) => b.titre)).toEqual(["Coût de l'attente"])
-    expect(c.blocs[0].faits.map((f) => n(f.valeur))).toEqual(['4 367 €', '8 717 €', '13 047 €', '17 360 €'])
+    expect(c.blocs[0].faits.map((f) => n(f.valeur))).toEqual(['2 904 €', '5 806 €', '8 704 €', '11 600 €'])
     expect(c.regles.map((r) => r.titre)).toEqual(['Évolution des prix'])
     expect(c.regles[0].regle).not.toMatch(/appuyez-vous|votre hypothèse/i)
   })
@@ -261,13 +377,13 @@ describe('écrans avec un client', () => {
     const html = rendre(ACHAT, <Accueil />, 'acheter')
     expect(html.indexOf('famille-acheteur')).toBeLessThan(html.indexOf('famille-vendeur'))
     expect(html).toContain('À compléter')
-    expect(html).toContain('243 276 €')
+    expect(html).toContain('239 646 €')
     expect(html).toContain('Claire et Julien Martin')
   })
   it("prévient, et n'envoie rien, tant que le résultat repose sur l'exemple", () => {
     const vide = rendre({ prix: 300_000 }, <Page outil={outil('plus-value')} />)
     expect(vide).toContain("Exemple, pas encore le chiffre du client")
-    expect(vide).toContain('honoraires, prix d')
+    expect(vide).toContain('honoraires, origine du bien, prix d')
     expect(vide).not.toContain('Envoyer au client')
     const plein = rendre(VENTE, <Page outil={outil('plus-value')} />)
     expect(plein).not.toContain('Exemple, pas encore')
