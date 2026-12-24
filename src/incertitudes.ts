@@ -39,8 +39,12 @@ export const INCERTITUDES: Incertitude[] = [
     detail: "Le montant à reprendre vient des déclarations. Celui des meubles n'est pas à compter, et certaines résidences avec services échappent à la règle.",
   },
   {
-    id: 'evolution', par: VOUS, sujet: 'Évolution des prix', outils: ['cout-attente', 'acheter-louer'],
-    detail: "Le départ, −1,2 % par an, est la moyenne nationale de l'Insee sur un an. Ajustez-le avec les ventes récentes du secteur, surtout sur une longue durée.",
+    id: 'evolution', par: VOUS, sujet: 'Évolution des prix', outils: ['cout-attente'],
+    detail: "Le départ, −1,2 % par an, est la moyenne nationale de l'Insee sur un an. Ajustez-le avec les ventes récentes du secteur.",
+  },
+  {
+    id: 'evolutionLongue', par: VOUS, sujet: 'Évolution des prix sur la durée', outils: ['acheter-louer'],
+    detail: 'Le calcul part de prix stables. Le résultat y est très sensible : comparez une baisse et une hausse avant de conclure.',
   },
   {
     id: 'ajustements', par: VOUS, sujet: "Ajustements de l'estimation", outils: ['estimation'],

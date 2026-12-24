@@ -28,7 +28,7 @@ export const DEFAUT = {
   // crédit en cours du vendeur
   capitalDu: 120_000, tauxPret: 1.8, exonereIndemnite: false, autresFrais: 1_000, mensualiteActuelle: 850,
   // acheter ou louer
-  loyerActuel: 1_100, evolutionPrix: EVOLUTION_PRIX, evolutionLoyer: 1.5, placement: 2.5, chargesProprio: 2_400, evolutionCharges: 1.5, fraisRevente: 5,
+  loyerActuel: 1_100, evolutionPrix: 0, evolutionLoyer: 1.5, placement: 2.5, chargesProprio: 2_400, evolutionCharges: 1.5, fraisRevente: 5,
   // foyer, prêt à taux zéro et aides
   revenuFiscal: 34_000, personnes: 3, zone: 'B1' as Zone, logementPTZ: 'collectif' as LogementPTZ, prixPTZ: 230_000, travauxPTZ: 60_000, idf: false,
   ecartTaux: 0.5,

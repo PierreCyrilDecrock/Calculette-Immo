@@ -103,9 +103,10 @@ describe('textes et calculs corrigés', () => {
     expect(phrase('capacite-emprunt')).toMatch(/sous réserve de l'accord de la banque/i)
     expect(essentiel('acheter', dossier('acheter', ACHAT), ACHAT)!.suite).toMatch(/sous réserve de l'accord de la banque/)
   })
-  it('part de la même évolution des prix pour le vendeur et l’acheteur', () => {
+  it('part de la mesure de l’Insee à court terme, et de prix stables sur trente ans', () => {
     expect(DEFAUT.evolution).toBe(-1.2)
-    expect(DEFAUT.evolutionPrix).toBe(DEFAUT.evolution)
+    expect(DEFAUT.evolutionPrix).toBe(0)
+    expect(outil('acheter-louer').resultat(DEFAUT).valeur).toBe(30)
   })
   it('présente le coût de l’attente comme dépendant d’une hypothèse', () => {
     expect(phrase('cout-attente')).toMatch(/^Si les prix baissent de 1,2 % par an/)

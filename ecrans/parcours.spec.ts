@@ -30,16 +30,12 @@ test('la recherche ignore les accents', async ({ page }) => {
   await expect(page.locator('.tuile')).toHaveCount(1)
 })
 
-/** Avec des prix en baisse, seul le loyer fait bouger l'année où l'achat devient gagnant. */
-const CURSEUR: Record<string, string> = { 'acheter-louer': 'Loyer pour un bien équivalent, curseur' }
-
 for (const id of OUTILS)
-  test(`${id} : le résultat suit son curseur principal`, async ({ page }) => {
+  test(`${id} : le résultat suit le premier curseur`, async ({ page }) => {
     await page.goto(`/#${id}`)
     await sansDebordement(page)
     const avant = await resultat(page).textContent()
-    const curseurs = page.locator('.champs input[type=range]')
-    await (CURSEUR[id] ? page.getByLabel(CURSEUR[id]) : curseurs.first()).press('End')
+    await page.locator('.champs input[type=range]').first().press('End')
     await expect(resultat(page)).not.toHaveText(avant!)
     await page.getByRole('button', { name: 'Réinitialiser' }).click()
     await expect(resultat(page)).toHaveText(avant!)

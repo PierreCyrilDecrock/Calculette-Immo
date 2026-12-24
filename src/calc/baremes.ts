@@ -49,7 +49,7 @@ export const PLUS_VALUE = {
 }
 
 /**
- * Évolution annuelle des prix proposée au départ, au vendeur comme à l'acheteur.
+ * Évolution annuelle des prix proposée au départ dans le coût de l'attente. Sur trente ans, Acheter ou louer part de prix stables.
  * Logements anciens, sur un an, au 3e trimestre 2026 (Insee).
  */
 export const EVOLUTION_PRIX = -1.2

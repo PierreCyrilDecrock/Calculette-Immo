@@ -141,7 +141,7 @@ export const SOURCES = {
   },
   evolutionLongue: {
     titre: 'Évolution future des prix',
-    regle: "C'est votre hypothèse. Le départ, −1,2 % par an, est le recul mesuré sur un an au 3e trimestre 2026, le même que dans le coût de l'attente. Sur une longue durée, essayez aussi des prix stables ou en hausse.",
+    regle: "C'est votre hypothèse : le calcul part de prix stables. L'Insee mesure un recul de 1,2 % sur un an au 3e trimestre 2026, repris dans le coût de l'attente, mais une seule année ne se prolonge pas sur trente ans. Essayez aussi une baisse et une hausse.",
     lien: { nom: 'Insee, prix des logements anciens au 3e trimestre 2026', url: 'https://www.insee.fr/fr/statistiques/9149846' },
   },
   irl: {
