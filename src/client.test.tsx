@@ -188,7 +188,7 @@ describe('dossier du client', () => {
     expect(lireSaisi({ prix: '320', apport: 10, inconnu: 1, fraisVente: 5, taux: NaN })).toEqual({ apport: 10 })
     for (const x of [null, 3, 'a', {}]) expect(lireClients(x)).toEqual([])
     expect(lireClients([null, { nom: 'sans id' }, { id: 'a', projet: 'louer', dossiers: { vendre: { prix: 1 }, autre: {} }, ouvertLe: 'hier' }]))
-      .toEqual([{ id: 'a', nom: '', telephone: '', email: '', projet: 'vendre', dossiers: { vendre: { prix: 1 } }, ouvertLe: '2026-12-24' }])
+      .toEqual([{ id: 'a', nom: '', telephone: '', email: '', projet: 'vendre', dossiers: { vendre: { prix: 1 } }, ouvertLe: '2026-12-24', modifieLe: 0 }])
     expect(lireClients([{ id: 'b', dossiers: null }])[0].dossiers).toEqual({})
     expect(lireClients(JSON.parse(JSON.stringify([client()])))).toEqual([client()])
     expect(lireProfil(null)).toEqual(PROFIL_VIDE)

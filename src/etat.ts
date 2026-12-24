@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { Jour } from './calc/echeances'
 import {
-  dossierClient, dossierLibre, estVierge, lireClients, lireMarche, lireProfil, lireSaisi, MARCHE_DEFAUT, nouveauClient, PROFIL_VIDE, separer,
+  dossierClient, dossierLibre, estVierge, lireClients, lireLibre, lireMarche, lireProfil, MARCHE_DEFAUT, nouveauClient, PROFIL_VIDE, separer,
   type Client, type Marche, type Profil, type Projet,
 } from './donnees'
 import { DEFAUT, type Dossier } from './dossier'
+import { fusionner, type Contenu } from './sauvegarde'
 
 /** Tout reste sur l'appareil : aucune donnée n'est envoyée ailleurs. */
 const PREFIXE = 'calculette-immo:'
@@ -46,13 +47,8 @@ function useMemoire<T>(cle: string, valider: (x: unknown) => T) {
   return [valeur, changer, enregistre] as const
 }
 
-function lireLibre(x: unknown) {
-  const saisi = lireSaisi(x)
-  // Ancienne valeur de départ de la garantie, remplacée après vérification de la source.
-  if (saisi.garantie === 1.2) delete saisi.garantie
-  return saisi
-}
 const lireActif = (x: unknown) => (typeof x === 'string' ? x : '')
+const lireInstant = (x: unknown) => (typeof x === 'number' && x > 0 ? x : 0)
 
 const sans = (saisi: Partial<Dossier>, cles: (keyof Dossier)[]) =>
   Object.fromEntries(Object.entries(saisi).filter(([k]) => !cles.includes(k as keyof Dossier))) as Partial<Dossier>
@@ -63,6 +59,8 @@ export function useEtatRacine() {
   const [actif, setActif] = useMemoire('client', lireActif)
   const [marche, setMarche] = useMemoire('marche', lireMarche)
   const [profil, setProfil, profilEnregistre] = useMemoire('profil', lireProfil)
+  /** Instant de la dernière sauvegarde faite depuis cet appareil. */
+  const [sauvegarde, setSauvegarde] = useMemoire('sauvegarde', lireInstant)
 
   const client = clients.find((c) => c.id === actif) ?? null
   const id = client?.id
@@ -70,10 +68,13 @@ export function useEtatRacine() {
   const saisi = useMemo(() => client?.dossiers[client.projet] ?? {}, [client])
   const d = useMemo(() => (client ? dossierClient(base, libre, client.projet, saisi) : dossierLibre(base, libre)), [base, client, libre, saisi])
 
-  const majClient = useCallback((m: Partial<Omit<Client, 'id'>>) =>
-    setClients((l) => l.map((c) => (c.id === id ? { ...c, ...m } : c))), [id, setClients])
+  const majFiche = useCallback((maj: (c: Client) => Partial<Client>) => {
+    const modifieLe = Date.now()
+    setClients((l) => l.map((c) => (c.id === id ? { ...c, ...maj(c), modifieLe } : c)))
+  }, [id, setClients])
+  const majClient = useCallback((m: Partial<Omit<Client, 'id' | 'modifieLe'>>) => majFiche(() => m), [majFiche])
   const majSaisi = useCallback((maj: (avant: Partial<Dossier>) => Partial<Dossier>) =>
-    setClients((l) => l.map((c) => (c.id === id ? { ...c, dossiers: { ...c.dossiers, [c.projet]: maj(c.dossiers[c.projet] ?? {}) } } : c))), [id, setClients])
+    majFiche((c) => ({ dossiers: { ...c.dossiers, [c.projet]: maj(c.dossiers[c.projet] ?? {}) } })), [majFiche])
   // Seuls les champs modifiés sont gardés : une valeur de départ corrigée profite ainsi à tous.
   const majLibre = useCallback((m: Partial<Dossier>) =>
     setLibre((avant) => Object.fromEntries(Object.entries({ ...avant, ...m }).filter(([k, v]) => k === 'prixActuel' || v !== base[k as keyof Dossier]))), [base, setLibre])
@@ -111,11 +112,21 @@ export function useEtatRacine() {
     setMarche(() => (taux ? { taux, releve: aujourdhui(), perso: true } : MARCHE_DEFAUT)), [setMarche])
   const majProfil = useCallback((m: Partial<Profil>) => setProfil((p) => ({ ...p, ...m })), [setProfil])
 
+  /** Ajoute les fiches d'un autre appareil. Le profil et les réglages ne sont remplacés que sur demande. */
+  const importer = useCallback((c: Contenu, avecReglages: boolean) => {
+    setClients((l) => fusionner(l, c.clients))
+    if (!avecReglages) return
+    setProfil(() => c.profil)
+    setLibre(() => c.personnel)
+    setMarche(() => c.marche)
+  }, [setClients, setLibre, setMarche, setProfil])
+  const noterSauvegarde = useCallback((instant: number) => setSauvegarde(() => instant), [setSauvegarde])
+
   return {
     dossier: useMemo(() => ({ d, modifier, effacer }), [d, modifier, effacer]),
     etat: {
-      clients, client, saisi, marche, profil, base, personnel: libre, enregistre: clientsEnregistres && profilEnregistre,
-      choisir, creer, supprimer, majClient, changerProjet, releverTaux, majProfil,
+      clients, client, saisi, marche, profil, base, personnel: libre, enregistre: clientsEnregistres && profilEnregistre, sauvegarde,
+      choisir, creer, supprimer, majClient, changerProjet, releverTaux, majProfil, importer, noterSauvegarde,
     },
   }
 }
@@ -123,8 +134,8 @@ export function useEtatRacine() {
 export type Etat = ReturnType<typeof useEtatRacine>['etat']
 const rien = () => {}
 export const ETAT_VIDE: Etat = {
-  clients: [], client: null, saisi: {}, marche: MARCHE_DEFAUT, profil: PROFIL_VIDE, base: DEFAUT, personnel: {}, enregistre: true,
-  choisir: rien, creer: rien, supprimer: rien, majClient: rien, changerProjet: rien, releverTaux: rien, majProfil: rien,
+  clients: [], client: null, saisi: {}, marche: MARCHE_DEFAUT, profil: PROFIL_VIDE, base: DEFAUT, personnel: {}, enregistre: true, sauvegarde: 0,
+  choisir: rien, creer: rien, supprimer: rien, majClient: rien, changerProjet: rien, releverTaux: rien, majProfil: rien, importer: rien, noterSauvegarde: rien,
 }
 export const EtatContexte = createContext<Etat>(ETAT_VIDE)
 export const useEtat = () => useContext(EtatContexte)
