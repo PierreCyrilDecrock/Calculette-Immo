@@ -82,3 +82,117 @@ export const DEPARTEMENTS: [string, string][] = [
   ['91', 'Essonne'], ['92', 'Hauts-de-Seine'], ['93', 'Seine-Saint-Denis'], ['94', 'Val-de-Marne'], ['95', "Val-d'Oise"],
   ['971', 'Guadeloupe'], ['972', 'Martinique'], ['973', 'Guyane'], ['974', 'La Réunion'], ['976', 'Mayotte'],
 ]
+
+/** Prêt à taux zéro, offres émises du 1er avril 2025 au 31 décembre 2027. */
+export type Zone = 'A' | 'B1' | 'B2' | 'C'
+export const PTZ = {
+  /** Revenu maximal de chaque tranche, une fois divisé par le coefficient familial. */
+  tranches: {
+    A: [25_000, 31_000, 37_000, 49_000],
+    B1: [21_500, 26_000, 30_000, 34_500],
+    B2: [18_000, 22_500, 27_000, 31_500],
+    C: [15_000, 19_500, 24_000, 28_500],
+  } as Record<Zone, number[]>,
+  /** Plafonds de ressources : de une à huit personnes et plus. */
+  coefPlafond: [1, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3],
+  /** Choix de la tranche et coût retenu : de une à cinq personnes et plus. */
+  coefFamilial: [1, 1.5, 1.8, 2.1, 2.4],
+  coutUnePersonne: { A: 150_000, B1: 135_000, B2: 110_000, C: 100_000 } as Record<Zone, number>,
+  quotites: { collectif: [50, 40, 40, 20], maison: [30, 20, 20, 10], ancien: [50, 40, 40, 20] },
+  /** Durée totale et différé, en années. */
+  durees: [[25, 10], [20, 8], [15, 2], [10, 0]],
+  travauxMin: 25,
+  zonesAncien: ['B2', 'C'] as Zone[],
+}
+
+/** Indemnité de remboursement anticipé : plafonds légaux. */
+export const IRA = { pctCapital: 3, moisInterets: 6 }
+
+/** Prêt relais : part de la valeur du bien avancée par la banque. */
+export const RELAIS = { quotiteMax: 80, moisMax: 24 }
+
+/** Partage d'un bien : droit de partage, et émoluments du notaire (art. A. 444-121 du code de commerce). */
+export const PARTAGE = { separation: 1.1, autre: 2.5 }
+export const EMOLUMENTS_PARTAGE = [
+  { jusqua: 6_500, taux: 4.837 },
+  { jusqua: 17_000, taux: 1.995 },
+  { jusqua: 60_000, taux: 1.33 },
+  { jusqua: Infinity, taux: 0.998 },
+]
+
+/** Revenu disponible annuel des ménages par décile (Insee, enquête ERFS 2023). */
+export type Menage = 'tous' | 'seul' | 'couple' | 'famille'
+export const DECILES: Record<Menage, number[]> = {
+  tous: [16_070, 21_410, 25_870, 30_620, 36_250, 42_690, 50_650, 60_800, 78_390],
+  seul: [12_510, 15_560, 18_340, 21_000, 23_450, 25_920, 29_130, 33_520, 41_720],
+  couple: [25_930, 31_660, 36_270, 40_560, 44_820, 50_040, 56_570, 64_880, 82_260],
+  famille: [33_220, 41_350, 47_480, 53_150, 58_670, 64_610, 72_670, 83_960, 104_910],
+}
+
+/** Survivants à chaque âge, de 60 à 99 ans, pour 100 000 naissances (Insee, tables 2020-2024). */
+export const SURVIE = {
+  femme: [
+    95_121, 94_725, 94_297, 93_835, 93_331, 92_789, 92_209, 91_595, 90_940, 90_235, 89_475, 88_659, 87_788, 86_859, 85_858, 84_775, 83_587, 82_281, 80_844, 79_263,
+    77_514, 75_572, 73_416, 71_019, 68_358, 65_421, 62_186, 58_639, 54_776, 50_611, 46_165, 41_474, 36_608, 31_681, 26_830, 22_174, 17_836, 13_927, 10_539, 7_708,
+  ],
+  homme: [
+    90_664, 89_912, 89_096, 88_207, 87_245, 86_212, 85_102, 83_913, 82_646, 81_311, 79_905, 78_424, 76_866, 75_231, 73_508, 71_688, 69_763, 67_718, 65_535, 63_205,
+    60_725, 58_097, 55_314, 52_360, 49_215, 45_867, 42_338, 38_649, 34_830, 30_915, 26_976, 23_084, 19_327, 15_783, 12_536, 9_655, 7_195, 5_180, 3_599, 2_416,
+  ],
+}
+
+/** Écart de prix selon le DPE, par rapport à un logement classé D (Notaires de France, ventes de 2024). */
+export type Dpe = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'
+export const DPE: Dpe[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+export const VALEUR_VERTE: Record<'maison' | 'appartement', Record<Dpe, number>> = {
+  maison: { A: 17, B: 13, C: 7, D: 0, E: -9, F: -18, G: -25 },
+  appartement: { A: 16, B: 12, C: 6, D: 0, E: -4, F: -8, G: -12 },
+}
+/** Première année où un logement de cette classe ne peut plus être loué. */
+export const LOCATION_INTERDITE: Partial<Record<Dpe, number>> = { G: 2025, F: 2028, E: 2034 }
+
+/** MaPrimeRénov', rénovation d'ampleur, plafonds de ressources au 1er janvier 2026. */
+export const RENOVATION = {
+  taux: [80, 60, 45, 10],
+  profils: ['très modestes', 'modestes', 'intermédiaires', 'supérieurs'],
+  plafondDeuxClasses: 30_000,
+  plafondTroisClasses: 40_000,
+  classes: ['E', 'F', 'G'] as Dpe[],
+  tva: 5.5,
+  ecoPtz: 50_000,
+  /** Par nombre de personnes, de une à cinq, puis supplément par personne. */
+  plafonds: {
+    idf: [
+      [24_031, 35_270, 42_357, 49_455, 56_580, 7_116],
+      [29_253, 42_933, 51_564, 60_208, 68_877, 8_663],
+      [40_851, 60_051, 71_846, 84_562, 96_817, 12_257],
+    ],
+    regions: [
+      [17_363, 25_393, 30_540, 35_676, 40_835, 5_151],
+      [22_259, 32_553, 39_148, 45_735, 52_348, 6_598],
+      [31_185, 45_842, 55_196, 64_550, 73_907, 9_357],
+    ],
+  },
+}
+
+/** Impôt sur les loyers, revenus 2026. */
+export const LOYERS = {
+  microFoncier: { plafond: 15_000, abattement: 30 },
+  microBic: { plafond: 83_600, abattement: 50 },
+  /** Location nue. */
+  sociauxFoncier: 17.2,
+  /** Location meublée non professionnelle. */
+  sociauxBic: 18.6,
+  deficitImputable: 10_700,
+  reportAnnees: 10,
+  is: { reduit: 15, seuil: 42_500, normal: 25 },
+  dividendes: 31.4,
+  /** Hypothèses d'amortissement : part du terrain, puis durées en années. */
+  amortissement: { terrain: 15, immeuble: 40, travaux: 12, meubles: 7 },
+}
+
+/** Résidence principale louée en meublé de tourisme : nuits au maximum par an. */
+export const NUITS_RESIDENCE_PRINCIPALE = 120
+
+/** Part imposable d'une rente viagère, selon l'âge au premier versement. */
+export const RENTE_IMPOSABLE: [number, number][] = [[70, 30], [60, 40]]

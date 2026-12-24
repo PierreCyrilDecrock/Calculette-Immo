@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const OUTILS = ['net-vendeur', 'plus-value', 'cout-attente', 'capacite-emprunt', 'mensualites', 'frais-notaire', 'budget-total', 'negociation', 'rentabilite', 'commission-nette']
+const OUTILS = [
+  'net-vendeur', 'estimation', 'solde-vente', 'plus-value', 'prix-affiche', 'cout-attente',
+  'capacite-emprunt', 'mensualites', 'frais-notaire', 'budget-total', 'negociation', 'pret-taux-zero', 'variation-taux', 'acheter-louer', 'pret-relais', 'travaux-dpe',
+  'rentabilite', 'comparatif-fiscal', 'courte-duree', 'achat-revente', 'viager', 'rachat-soulte', 'commission-nette', 'objectif-annuel',
+]
 
 const resultat = (page: Page) => page.locator('.grand .sr')
 const sansDebordement = (page: Page) =>
@@ -92,8 +96,8 @@ test('une infobulle montre la règle et le lien vers sa source', async ({ page }
   await expect(fenetre).toBeHidden()
 })
 
-test("chaque infobulle visible s'ouvre dans une fenêtre bien mise en page", async ({ page }) => {
-  for (const id of ['plus-value', 'capacite-emprunt', 'frais-notaire', 'commission-nette']) {
+for (const id of ['plus-value', 'capacite-emprunt', 'frais-notaire', 'commission-nette', 'pret-taux-zero', 'viager', 'travaux-dpe'])
+  test(`${id} : chaque infobulle s'ouvre dans une fenêtre bien mise en page`, async ({ page }) => {
     await page.goto(`/#${id}`)
     const boutons = page.locator('.info:visible')
     for (let i = 0; i < (await boutons.count()); i++) {
@@ -103,5 +107,33 @@ test("chaque infobulle visible s'ouvre dans une fenêtre bien mise en page", asy
       await fermer.click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
-  }
+  })
+
+test('les réglages masquent une calculette, une famille ou toutes', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.tuile')).toHaveCount(24)
+  await page.getByRole('link', { name: 'Réglages' }).click()
+  await sansDebordement(page)
+  await page.getByRole('switch', { name: 'Viager' }).click()
+  await expect(page.locator('output')).toHaveText('23 sur 24')
+  await page.getByRole('switch', { name: 'Investisseurs' }).click()
+  await expect(page.locator('output')).toHaveText('19 sur 24')
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click()
+  await expect(page.locator('.tuile')).toHaveCount(19)
+  await page.reload()
+  await expect(page.locator('.tuile')).toHaveCount(19)
+
+  await page.getByRole('link', { name: 'Réglages' }).click()
+  await page.getByRole('button', { name: 'Rien afficher' }).click()
+  await page.getByRole('switch', { name: 'Net vendeur' }).click()
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click()
+  await expect(page.locator('.tuile')).toHaveCount(1)
+
+  await page.goto('/#reglages')
+  await page.getByRole('button', { name: 'Rien afficher' }).click()
+  await page.goto('/#')
+  await page.getByRole('link', { name: 'Choisir mes calculettes' }).click()
+  await page.getByRole('button', { name: 'Tout afficher' }).click()
+  await page.getByRole('link', { name: "Retour à l'accueil" }).click()
+  await expect(page.locator('.tuile')).toHaveCount(24)
 })

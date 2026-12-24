@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { AffichageContexte, useAffichage, useAffichageRacine } from './affichage'
 import { VERIFIE_LE } from './calc/baremes'
 import { SOURCES } from './calc/sources'
 import { DEFAUT, DossierContexte, useDossier, useDossierRacine, type Dossier } from './dossier'
+import { pluriel } from './format'
+import { Reglages } from './Reglages'
 import { Rue } from './Rue'
 import { OUTILS } from './tools'
 import { CATEGORIES, type Categorie, type Outil } from './tools/type'
@@ -10,24 +13,31 @@ import { mouvementReduit } from './ui/anime'
 import { Compteur } from './ui/champs'
 import { Info } from './ui/Info'
 
-const outilCourant = () => OUTILS.find((o) => o.id === location.hash.slice(1)) ?? null
+const REGLAGES = 'reglages'
+type Ecran = Outil | typeof REGLAGES | null
+const ecranCourant = (): Ecran => {
+  const id = location.hash.slice(1)
+  return id === REGLAGES ? REGLAGES : OUTILS.find((o) => o.id === id) ?? null
+}
 
 /** Change d'écran avec une transition fluide quand le navigateur le permet. */
 function transition(maj: () => void) {
   if (!document.startViewTransition || mouvementReduit()) return maj()
-  document.startViewTransition(() => flushSync(maj))
+  // Un second changement d'écran, très rapproché, annule la première animation : ce n'est pas une erreur.
+  document.startViewTransition(() => flushSync(maj)).ready.catch(() => {})
 }
 
 export function App() {
   const racine = useDossierRacine()
-  const [outil, setOutil] = useState(outilCourant)
+  const affichage = useAffichageRacine()
+  const [ecran, setEcran] = useState(ecranCourant)
   const defilement = useRef(0)
 
   useEffect(() => {
     const suivre = () => {
-      const suivant = outilCourant()
+      const suivant = ecranCourant()
       transition(() => {
-        setOutil((avant) => {
+        setEcran((avant) => {
           if (!avant && suivant) defilement.current = scrollY
           return suivant
         })
@@ -37,15 +47,18 @@ export function App() {
     return () => removeEventListener('hashchange', suivre)
   }, [])
 
-  // L'accueil retrouve sa position ; une calculette s'ouvre toujours en haut.
+  // L'accueil retrouve sa position ; les autres écrans s'ouvrent toujours en haut.
   useEffect(() => {
-    scrollTo({ top: outil ? 0 : defilement.current, behavior: 'instant' })
-    document.title = outil ? `${outil.titre} · Calculette Immo` : 'Calculette Immo'
-  }, [outil])
+    scrollTo({ top: ecran ? 0 : defilement.current, behavior: 'instant' })
+    const titre = ecran === REGLAGES ? 'Réglages' : ecran?.titre
+    document.title = titre ? `${titre} · Calculette Immo` : 'Calculette Immo'
+  }, [ecran])
 
   return (
     <DossierContexte.Provider value={racine}>
-      {outil ? <Page key={outil.id} outil={outil} /> : <Accueil />}
+      <AffichageContexte.Provider value={affichage}>
+        {ecran === REGLAGES ? <Reglages /> : ecran ? <Page key={ecran.id} outil={ecran} /> : <Accueil />}
+      </AffichageContexte.Provider>
     </DossierContexte.Provider>
   )
 }
@@ -54,9 +67,11 @@ const sansAccent = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,
 
 export function Accueil() {
   const { d } = useDossier()
+  const { masquees } = useAffichage()
+  const affichees = OUTILS.filter((o) => !masquees.includes(o.id))
   const [recherche, setRecherche] = useState('')
   const filtre = sansAccent(recherche.trim())
-  const visibles = OUTILS.filter((o) => sansAccent(`${o.titre} ${o.accroche}`).includes(filtre))
+  const visibles = affichees.filter((o) => sansAccent(`${o.titre} ${o.accroche}`).includes(filtre))
   const aller = useCallback((c: Categorie) => {
     setRecherche('')
     requestAnimationFrame(() =>
@@ -67,13 +82,14 @@ export function Accueil() {
     <>
       <header className="ciel">
         <div className="page">
+          <a className="acces" href={`#${REGLAGES}`} aria-label="Réglages"><Curseurs /></a>
           <p className="marque"><Logo />Calculette Immo</p>
           <h1>Que <span style={{ whiteSpace: 'nowrap' }}>voulez-vous</span> chiffrer&nbsp;?</h1>
           <input id="recherche" type="search" placeholder="Net vendeur, notaire, mensualité…" aria-label="Chercher une calculette" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         </div>
         <Rue onChoix={aller} />
         <nav className="page familles" aria-label="Familles de calculettes">
-          {CATEGORIES.map((c) => <button key={c.id} type="button" onClick={() => aller(c.id)}>{c.nom}</button>)}
+          {CATEGORIES.filter((c) => affichees.some((o) => o.categorie === c.id)).map((c) => <button key={c.id} type="button" onClick={() => aller(c.id)}>{c.nom}</button>)}
         </nav>
       </header>
       <main className="page">
@@ -88,8 +104,17 @@ export function Accueil() {
             </section>
           )
         })}
-        {visibles.length === 0 && (
+        {affichees.length === 0 && (
+          <div className="vide"><p>Aucune calculette n'est affichée.</p><a className="bouton" href={`#${REGLAGES}`}>Choisir mes calculettes</a></div>
+        )}
+        {affichees.length > 0 && visibles.length === 0 && (
           <p className="vide">Aucune calculette ne correspond à « {recherche} ». <button type="button" className="lien" onClick={() => setRecherche('')}>Tout afficher</button></p>
+        )}
+        {affichees.length > 0 && !filtre && (
+          <p className="masquees">
+            {affichees.length < OUTILS.length && `${pluriel(OUTILS.length - affichees.length, 'calculette')} ${OUTILS.length - affichees.length > 1 ? 'sont masquées' : 'est masquée'}. `}
+            <a className="lien" href={`#${REGLAGES}`}>Choisir les calculettes affichées</a>
+          </p>
         )}
         <footer>
           <p>Vos chiffres suivent d'une calculette à l'autre et restent sur cet appareil. Au départ, ils correspondent à un exemple.</p>
@@ -116,8 +141,10 @@ export function Page({ outil }: { outil: Outil }) {
   const r = outil.resultat(d)
   const bloc = useRef<HTMLElement>(null)
   const [rappel, setRappel] = useState(false)
-  const voisins = OUTILS.filter((o) => o.id !== outil.id && o.categorie === outil.categorie)
-  const suite = (voisins.length ? voisins : OUTILS.filter((o) => o.id !== outil.id)).slice(0, 4)
+  const { masquees } = useAffichage()
+  const autres = OUTILS.filter((o) => o.id !== outil.id && !masquees.includes(o.id))
+  const voisins = autres.filter((o) => o.categorie === outil.categorie)
+  const suite = (voisins.length ? voisins : autres).slice(0, 4)
 
   // Sur mobile, le résultat reste visible en haut pendant que l'on règle les curseurs.
   useEffect(() => {
@@ -195,6 +222,12 @@ function Partager({ outil, d }: { outil: Outil; d: Dossier }) {
   }
   return <button type="button" className="partager" onClick={partager} aria-live="polite">{etat || (outil.categorie === 'activite' ? 'Partager' : 'Envoyer au client')}</button>
 }
+
+const Curseurs = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" />
+  </svg>
+)
 
 const Logo = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
