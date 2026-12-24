@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { ouvrir } from './ouvrir'
 
 const sansDebordement = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
@@ -13,7 +14,7 @@ async function remplir(page: Page, champs: Record<string, string>) {
 }
 
 async function creerVendeurs(page: Page, nom = 'Claire et Julien Martin') {
-  await page.goto('/#clients')
+  await ouvrir(page, 'clients', 'Mes clients')
   await page.getByRole('link', { name: 'Nouveau client' }).click()
   await remplir(page, {
     Nom: nom, 'Prix affiché': '320 000', Honoraires: '5', "Prix d'achat": '210 000', 'Détenu depuis': '12', 'Reste à rembourser': '120 000',
@@ -36,7 +37,7 @@ test('une fiche saisie une fois remplit les calculettes et survit au rechargemen
 
 test('chaque client garde ses chiffres, et on peut continuer sans client', async ({ page }) => {
   await creerVendeurs(page)
-  await page.goto('/#clients')
+  await ouvrir(page, 'clients', 'Mes clients')
   await page.getByRole('link', { name: 'Nouveau client' }).click()
   await expect(page.getByRole('textbox', { name: 'Prix affiché' })).toHaveValue('')
   await remplir(page, { Nom: 'Sofia Benali' })
@@ -45,21 +46,21 @@ test('chaque client garde ses chiffres, et on peut continuer sans client', async
   await page.getByRole('combobox', { name: 'Département' }).selectOption('68')
   await expect(page.locator('.fiche > footer')).toContainText(/2\d\d\s\d{3}/)
 
-  await page.goto('/#clients')
+  await ouvrir(page, 'clients', 'Mes clients')
   await expect(page.locator('.clients li')).toHaveCount(2)
   await page.getByRole('link', { name: /Claire et Julien/ }).click()
   await expect(page.locator('.client')).toContainText('Claire et Julien Martin')
-  await page.goto('/#fiche')
+  await ouvrir(page, 'fiche', 'Fiche client')
   await expect(page.getByRole('textbox', { name: 'Prix affiché' })).toHaveValue(/320\s000/)
 
-  await page.goto('/#clients')
+  await ouvrir(page, 'clients', 'Mes clients')
   await page.getByRole('link', { name: 'Continuer sans client' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('chiffrer')
 })
 
 test('une fiche se supprime après confirmation', async ({ page }) => {
   await creerVendeurs(page)
-  await page.goto('/#clients')
+  await ouvrir(page, 'clients', 'Mes clients')
   await page.getByRole('button', { name: /^Supprimer la fiche/ }).click()
   await page.getByRole('button', { name: 'Garder' }).click()
   await expect(page.locator('.clients li')).toHaveCount(1)
@@ -82,7 +83,7 @@ test('un champ impossible est signalé et ne compte pas', async ({ page }) => {
 
 test('la calculette prévient tant que les chiffres sont ceux de l’exemple', async ({ page }) => {
   await creerVendeurs(page)
-  await page.goto('/#estimation')
+  await ouvrir(page, 'estimation', 'Estimation au m²')
   await expect(page.locator('.exemple')).toBeVisible()
   await page.getByRole('button', { name: 'Les chiffres affichés sont les bons' }).click()
   await expect(page.locator('.exemple')).toHaveCount(0)
@@ -91,7 +92,7 @@ test('la calculette prévient tant que les chiffres sont ceux de l’exemple', a
 
 test('la présentation se parcourt et son curseur recalcule', async ({ page }) => {
   await creerVendeurs(page)
-  await page.goto('/#presenter')
+  await ouvrir(page, 'presenter', 'Présentation')
   await expect(page.locator('.montant')).toHaveText(/169\s656/)
   await expect(page.locator('.presentation')).toContainText('Estimation non contractuelle')
   await sansDebordement(page)
@@ -108,14 +109,14 @@ test('la présentation se parcourt et son curseur recalcule', async ({ page }) =
 
 test('le PDF porte le nom du mandataire et se télécharge', async ({ page, isMobile }) => {
   await creerVendeurs(page)
-  await page.goto('/#profil')
+  await ouvrir(page, 'profil', 'Mon profil')
   await remplir(page, { Nom: 'Agent Exemple' })
   await page.locator('input[type=file]').setInputFiles('public/icone-192.png')
   await expect(page.getByRole('img', { name: 'Votre logo' })).toBeVisible()
   await sansDebordement(page)
   // Sur mobile, on simule un appareil sans partage de fichier : il doit alors enregistrer.
   if (isMobile) await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: () => false }))
-  await page.goto('/#pdf')
+  await ouvrir(page, 'pdf', 'PDF pour le client')
   await page.reload()
   const envoyer = page.locator('.envoi button')
   await expect(envoyer).toBeEnabled()
@@ -131,31 +132,31 @@ test('le PDF porte le nom du mandataire et se télécharge', async ({ page, isMo
 })
 
 test('un taux relevé sert de départ aux calculettes et garde sa date', async ({ page }) => {
-  await page.goto('/#baremes')
+  await ouvrir(page, 'baremes', 'Taux et barèmes')
   await page.getByRole('link', { name: /Taux du crédit/ }).click()
   await page.getByRole('button', { name: 'Taux sur 25 ans : moins 0,05 %' }).click()
   await page.getByRole('link', { name: 'Enregistrer à la date du jour' }).click()
   await expect(page.locator('.vers').first()).toContainText(/3,85/)
-  await page.goto('/#mensualites')
+  await ouvrir(page, 'mensualites', 'Mensualités')
   await expect(page.getByRole('textbox', { name: 'Taux du crédit' })).toHaveValue('3,85')
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Taux du crédit' })).toHaveValue('3,85')
-  await page.goto('/#taux')
+  await ouvrir(page, 'taux', 'Taux du crédit')
   await page.getByRole('button', { name: "Revenir aux taux de l'application" }).click()
-  await page.goto('/#mensualites')
+  await ouvrir(page, 'mensualites', 'Mensualités')
   await expect(page.getByRole('textbox', { name: 'Taux du crédit' })).toHaveValue('3,9')
 })
 
 test('une règle officielle ouvre sa source', async ({ page }) => {
-  await page.goto('/#baremes')
+  await ouvrir(page, 'baremes', 'Taux et barèmes')
   await sansDebordement(page)
   await page.getByRole('button', { name: /Droits de mutation/ }).click()
   await expect(page.getByRole('dialog').getByRole('link')).toHaveAttribute('href', /impots\.gouv\.fr/)
 })
 
-for (const id of ['clients', 'fiche', 'presenter', 'pdf'])
+for (const [id, titre] of [['clients', 'Mes clients'], ['fiche', 'Fiche client'], ['presenter', 'Présentation'], ['pdf', 'PDF pour le client']])
   test(`${id} : sans client, l'écran guide au lieu de rester vide`, async ({ page }) => {
-    await page.goto(`/#${id}`)
+    await ouvrir(page, id, titre)
     await expect(page.locator('a.bouton')).toBeVisible()
     await sansDebordement(page)
   })
@@ -163,8 +164,8 @@ for (const id of ['clients', 'fiche', 'presenter', 'pdf'])
 test('sur un petit téléphone, aucun libellé ne passe sous son champ', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await creerVendeurs(page)
-  for (const id of ['fiche', 'profil', 'taux']) {
-    await page.goto(`/#${id}`)
+  for (const [id, titre] of [['fiche', 'Fiche client'], ['profil', 'Mon profil'], ['taux', 'Taux du crédit']]) {
+    await ouvrir(page, id, titre)
     await expect(page.locator('.ligne').first()).toBeVisible()
     await sansDebordement(page)
     expect(await page.evaluate(() => [...document.querySelectorAll('.ligne')].filter((l) => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ouvrir } from './ouvrir'
 
 const OUTILS = [
   'net-vendeur', 'estimation', 'solde-vente', 'plus-value', 'prix-affiche', 'cout-attente',
@@ -41,19 +42,19 @@ for (const id of OUTILS)
   })
 
 test("un prix saisi au clavier suit d'une calculette à l'autre", async ({ page }) => {
-  await page.goto('/#net-vendeur')
+  await ouvrir(page, 'net-vendeur', 'Net vendeur')
   const prix = page.getByRole('textbox', { name: 'Prix affiché' })
   await prix.fill('400 000')
   await prix.press('Enter')
   await expect(resultat(page)).toHaveText(/380\s000/)
-  await page.goto('/#frais-notaire')
+  await ouvrir(page, 'frais-notaire', 'Frais de notaire')
   await expect(page.getByRole('textbox', { name: "Prix d'achat" })).toHaveValue(/400\s000/)
   await page.reload()
   await expect(page.getByRole('textbox', { name: "Prix d'achat" })).toHaveValue(/400\s000/)
 })
 
 test('les boutons plus et moins avancent de 1 000 € exactement', async ({ page }) => {
-  await page.goto('/#net-vendeur')
+  await ouvrir(page, 'net-vendeur', 'Net vendeur')
   const prix = page.getByRole('textbox', { name: 'Prix affiché' })
   const plus = page.getByRole('button', { name: /^Prix affiché : plus/ })
   await plus.click()
@@ -72,7 +73,7 @@ test("un appui prolongé fait défiler, puis s'arrête", async ({ page }) => {
     await new Promise((ok) => setTimeout(ok, 300))
     await r.continue()
   })
-  await page.goto('/#net-vendeur')
+  await ouvrir(page, 'net-vendeur', 'Net vendeur')
   const prix = page.getByRole('textbox', { name: 'Prix affiché' })
   const montant = async () => Number((await prix.inputValue()).replace(/\s/g, ''))
   await page.getByRole('button', { name: /^Prix affiché : plus/ }).hover()
@@ -87,7 +88,7 @@ test("un appui prolongé fait défiler, puis s'arrête", async ({ page }) => {
 })
 
 test('une infobulle montre la règle et le lien vers sa source', async ({ page }) => {
-  await page.goto('/#commission-nette')
+  await ouvrir(page, 'commission-nette', 'Commission nette')
   await page.locator('.champs').getByRole('button', { name: 'Source : Cotisations sociales en BNC' }).click()
   const fenetre = page.getByRole('dialog')
   await expect(fenetre).toContainText('25,6 %')
@@ -129,9 +130,9 @@ test('les réglages masquent une calculette, une famille ou toutes', async ({ pa
   await page.getByRole('link', { name: "Retour à l'accueil" }).click()
   await expect(page.locator('.tuile')).toHaveCount(1)
 
-  await page.goto('/#reglages')
+  await ouvrir(page, 'reglages', 'Réglages')
   await page.getByRole('button', { name: 'Rien afficher' }).click()
-  await page.goto('/#')
+  await ouvrir(page, '', '')
   await page.getByRole('link', { name: 'Choisir mes calculettes' }).click()
   await page.getByRole('button', { name: 'Tout afficher' }).click()
   await page.getByRole('link', { name: "Retour à l'accueil" }).click()
