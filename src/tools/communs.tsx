@@ -1,8 +1,9 @@
-import { DEPARTEMENTS, TAUX_MOYENS } from '../calc/baremes'
+import { DEPARTEMENTS, DPE, TAUX_MOYENS, type Dpe } from '../calc/baremes'
 import { tauxDepartement } from '../calc/moteurs'
+import type { CleSource } from '../calc/sources'
 import { useDossier } from '../dossier'
 import { nombre, pourcent } from '../format'
-import { Bascule, Curseur, Liste } from '../ui/champs'
+import { Bascule, Choix, Curseur, Liste } from '../ui/champs'
 
 export const Prix = ({ label = 'Prix affiché' }: { label?: string }) => {
   const { d, modifier } = useDossier()
@@ -54,6 +55,27 @@ export function NeufPrimo() {
     <>
       <Bascule label="Logement neuf" info="neuf" aide="Vendu avec TVA par un promoteur" valeur={d.neuf} onChange={(neuf) => modifier({ neuf })} />
       <Bascule label="Premier achat" info="premierAchat" aide="Pas propriétaire de sa résidence principale depuis 2 ans" valeur={d.primo && !d.neuf} disabled={d.neuf} onChange={(primo) => modifier({ primo })} />
+    </>
+  )
+}
+
+export function TypeBien() {
+  const { d, modifier } = useDossier()
+  return <Choix label="Type de bien" valeur={d.typeBien} onChange={(typeBien) => modifier({ typeBien })} options={[['appartement', 'Appartement'], ['maison', 'Maison']]} />
+}
+
+export function ClasseDpe({ champ, label, info }: { champ: 'dpe' | 'dpeActuel' | 'dpeVise'; label: string; info?: CleSource }) {
+  const { d, modifier } = useDossier()
+  return <Choix label={label} info={info} valeur={d[champ]} onChange={(v: Dpe) => modifier({ [champ]: v })} options={DPE.map((c) => [c, c])} />
+}
+
+/** Revenu fiscal et composition du foyer, communs au PTZ et aux aides à la rénovation. */
+export function Foyer() {
+  const { d, modifier } = useDossier()
+  return (
+    <>
+      <Curseur label="Revenu fiscal de référence" valeur={d.revenuFiscal} onChange={(revenuFiscal) => modifier({ revenuFiscal })} min={0} max={150_000} limite={5_000_000} pas={500} unite="€ / an" aide="Il figure sur l'avis d'impôt" />
+      <Curseur label="Personnes dans le foyer" valeur={d.personnes} onChange={(n) => modifier({ personnes: Math.round(n) })} min={1} max={8} limite={15} pas={1} unite="" />
     </>
   )
 }

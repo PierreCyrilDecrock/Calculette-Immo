@@ -1,6 +1,6 @@
 # Calculette Immo
 
-La boîte à outils chiffrée du mandataire immobilier : dix calculettes, pensées pour le mobile et utilisables sur ordinateur.
+La boîte à outils chiffrée du mandataire immobilier : vingt-quatre calculettes, pensées pour le mobile et utilisables sur ordinateur.
 
 ## Travailler sur le projet
 
@@ -15,8 +15,10 @@ npm run test:ecran   # parcours dans un navigateur, après un build
 ## Où se trouve quoi
 
 - `src/calc/baremes.ts` : tous les taux et barèmes, avec leur date. C'est le seul fichier à modifier quand une règle change.
-- `src/calc/moteurs.ts` : les calculs, sans interface.
-- `src/tools/` : les dix calculettes, par famille.
+- `src/calc/moteurs.ts` et `src/calc/projets.ts` : les calculs, sans interface.
+- `src/calc/sources.ts` : la règle et le lien affichés dans chaque infobulle.
+- `src/tools/` : les vingt-quatre calculettes, par famille.
+- `src/Reglages.tsx` et `src/affichage.ts` : le choix des calculettes affichées, gardé sur l'appareil.
 - `src/ui/` : curseurs, graphiques et animations.
 
 ## Règles

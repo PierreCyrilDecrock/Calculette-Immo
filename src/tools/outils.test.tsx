@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { AffichageContexte } from '../affichage'
 import { Accueil, Page, resume } from '../App'
 import { SOURCES, type Source } from '../calc/sources'
+import { Reglages } from '../Reglages'
 import { DEFAUT, DossierContexte, type Dossier } from '../dossier'
 import { OUTILS } from '.'
 import { CATEGORIES } from './type'
@@ -25,6 +27,33 @@ const CAS: Record<string, Partial<Dossier>> = {
   'honoraires nuls': { honoraires: 0, chargeAcquereur: true },
   'plafond de micro-entreprise dépassé': { ventes: 200, versementLiberatoire: false, tmi: 41 },
   'offre au prix': { offre: DEFAUT.prix },
+  'crédit supérieur au prix': { capitalDu: 5_000_000, tauxPret: 0 },
+  'logement à rénover, tout en bas': { etat: -15, etage: -15, dpe: 'G', ajustement: -25, surface: 9 },
+  'maison sans défaut': { typeBien: 'maison', dpe: 'A', etat: 10, exterieur: 7, stationnement: 5, ajustement: 25 },
+  'prix de comparaison plus élevé': { prixCompare: 900_000, menage: 'seul' },
+  'prix identiques': { prixCompare: DEFAUT.prix },
+  'loyer très bas, placement élevé': { loyerActuel: 200, placement: 15, evolutionPrix: -3 },
+  'loyer très haut': { loyerActuel: 100_000 },
+  'PTZ ancien hors zone': { logementPTZ: 'ancien', zone: 'A' },
+  'PTZ ancien sans travaux': { logementPTZ: 'ancien', zone: 'C', travauxPTZ: 0 },
+  'PTZ ancien éligible': { logementPTZ: 'ancien', zone: 'B2', prixPTZ: 120_000 },
+  'PTZ, revenus trop élevés': { revenuFiscal: 5_000_000, personnes: 15 },
+  'PTZ sans différé': { revenuFiscal: 33_000, personnes: 1, prixPTZ: 150_000 },
+  'baisse de taux sous zéro': { ecartTaux: -2, taux: 0.5 },
+  'taux stable': { ecartTaux: 0 },
+  'relais en franchise totale': { franchiseTotale: true, moisRelais: 24, tauxRelais: 15, quotiteRelais: 80 },
+  'DPE sans gain': { dpeActuel: 'A', dpeVise: 'G', travauxDpe: 0 },
+  'une seule classe gagnée': { dpeActuel: 'G', dpeVise: 'F', idf: true },
+  'loyers au-delà des plafonds': { loyer: 100_000, tmiFoyer: 45, distribuer: false },
+  'courte durée vide': { occupation: 0, residencePrincipaleLouee: true, menageSejour: 2_000 },
+  'revente à perte': { reventeAR: 20_000, travauxAR: 10_000_000 },
+  'revente par un particulier': { marchand: false, tvaRevente: 'totale' },
+  'revente avec TVA sur la marge': { tvaRevente: 'marge', margeCible: 0 },
+  'viager libre, très âgé': { viagerOccupe: false, age: 90, bouquet: 100, tauxTechnique: 0 },
+  'viager à deux': { couple: true, sexe: 'homme', age: 60, sexeConjoint: 'homme', ageConjoint: 90, loyerViager: 50_000 },
+  'soulte de concubins': { separation: false, partSortant: 99, capitalDu: 0 },
+  'une vente qui ne rapporte rien': { fraisDossierVente: 50_000 },
+  'objectif au-delà du plafond': { revenuVise: 1_000_000, mandatsVendus: 5, estimationsGagnees: 5 },
   'net vendeur imposé': { sens: 'net', chargeAcquereur: true },
 }
 
@@ -59,4 +88,30 @@ describe('accueil', () => {
     for (const o of OUTILS) expect(html.split(`href="#${o.id}"`)).toHaveLength(2)
     for (const c of CATEGORIES) expect(OUTILS.some((o) => o.categorie === c.id)).toBe(true)
   })
+})
+
+describe('réglages', () => {
+  const avec = (masquees: string[], noeud: React.ReactNode) =>
+    rendre(DEFAUT, <AffichageContexte.Provider value={{ masquees, regler: () => {} }}>{noeud}</AffichageContexte.Provider>)
+  const toutes = OUTILS.map((o) => o.id)
+
+  it('propose les 24 calculettes, réparties par famille', () => {
+    expect(OUTILS).toHaveLength(24)
+    const html = avec([], <Reglages />)
+    expect(html.split('role="switch"')).toHaveLength(24 + CATEGORIES.length + 1)
+    expect(html).toContain('24 sur 24')
+  })
+  it("retire de l'accueil et des suggestions une calculette masquée", () => {
+    expect(avec(['viager'], <Accueil />)).not.toContain('href="#viager"')
+    expect(avec(['viager'], <Accueil />)).toContain('href="#rachat-soulte"')
+    expect(avec(['plus-value'], <Page outil={OUTILS[0]} />)).not.toContain('href="#plus-value"')
+  })
+  it('masque une famille vide, et guide quand tout est masqué', () => {
+    expect(avec(['viager', 'rachat-soulte'], <Accueil />)).not.toContain('famille-particulier')
+    const vide = avec(toutes, <Accueil />)
+    expect(vide).toContain('Choisir mes calculettes')
+    expect(vide).not.toContain('class="tuile')
+  })
+  it('reste juste si une ancienne calculette masquée a disparu', () =>
+    expect(avec(['inconnue'], <Accueil />)).not.toContain('masquée'))
 })

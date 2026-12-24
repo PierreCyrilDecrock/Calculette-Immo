@@ -22,6 +22,7 @@
 .acheteur { --bloc: #7db8ff; --accent: var(--s1) }
 .investisseur { --bloc: #56dcb8; --accent: var(--s3) }
 .activite { --bloc: #ffcf3f; --accent: var(--s4) }
+.particulier { --bloc: #ff9fca; --accent: light-dark(#d8488f, #e0619f) }
 
 * { box-sizing: border-box; min-width: 0 }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px }
@@ -39,7 +40,7 @@ a { color: inherit; text-decoration: none }
 .aide { font-size: 14px; line-height: 1.4; color: var(--doux) }
 
 /* ---------- Accueil ---------- */
-.ciel { background: var(--ciel); padding-top: max(18px, env(safe-area-inset-top)); overflow: hidden }
+.ciel { position: relative; background: var(--ciel); padding-top: max(18px, env(safe-area-inset-top)); overflow: hidden }
 .ciel > .page:first-child { display: grid; justify-items: center; gap: 16px; text-align: center }
 .marque { display: flex; align-items: center; gap: 8px; font: 600 18px var(--titre) }
 .marque svg { width: 26px }
@@ -57,7 +58,7 @@ a { color: inherit; text-decoration: none }
 .batiment { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; animation: pousse .8s var(--ressort) backwards }
 .batiment > * { transition: translate .35s var(--ressort) }
 .batiment:hover > * { translate: 0 -5px }
-.b-vendeur { fill: #ff8d5c } .b-acheteur { fill: #4d96f5 } .b-investisseur { fill: #56dcb8 } .b-activite { fill: #ffcf3f } .b-panneau { fill: #fff }
+.b-vendeur { fill: #ff8d5c } .b-acheteur { fill: #4d96f5 } .b-investisseur { fill: #56dcb8 } .b-activite { fill: #ffcf3f } .b-panneau { fill: #fff } .b-particulier { fill: #ff9fca }
 .ombre { fill: #0b0d1c26 }
 .balcon { fill: light-dark(#fff, #c9efe4) }
 .store { fill: #fff }
@@ -66,7 +67,7 @@ a { color: inherit; text-decoration: none }
 .panneau { transform-box: fill-box; transform-origin: 50% 0; animation: balance 4s ease-in-out infinite }
 .panneau text { font: 700 7.5px var(--titre); fill: #d6410c }
 .enseigne { font: 700 12px var(--titre); fill: var(--nuit); letter-spacing: .04em }
-.familles { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 2px clamp(2px, 2vw, 28px); background: var(--trait); max-width: none; padding-block: 0 10px }
+.familles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(2px, 2vw, 28px); background: var(--trait); max-width: none; padding-block: 0 10px }
 .familles button { min-height: 44px; padding: 0 7px; color: #fff; font-weight: 600; font-size: clamp(13px, 3.6vw, 16px); white-space: nowrap }
 
 .famille { padding-top: clamp(32px, 5vw, 56px) }
@@ -74,7 +75,9 @@ a { color: inherit; text-decoration: none }
 .famille h2 small { display: block; margin-top: 5px; font: 400 16px/1.4 'Figtree Variable', system-ui, sans-serif; color: var(--doux) }
 .tuiles { display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)) }
 .tuile { grid-column: span 2; display: flex; flex-direction: column; min-height: 190px; padding: 20px; border-radius: 26px; background: var(--bloc); color: var(--nuit); transition: transform .3s var(--ressort) }
-.tuile:nth-child(n + 4) { grid-column: span 3 }
+/* Dernières tuiles : une rangée incomplète s'élargit pour ne laisser aucun vide. */
+.tuile:nth-child(3n + 1):nth-last-child(2), .tuile:nth-child(3n + 1):nth-last-child(2) ~ .tuile,
+.tuile:nth-child(3n + 1):nth-last-child(4), .tuile:nth-child(3n + 1):nth-last-child(4) ~ .tuile { grid-column: span 3 }
 .tuile:only-child { grid-column: 1 / -1; min-height: 160px }
 .tuile h3 { font-size: 23px }
 .tuile > p { margin-top: 5px; line-height: 1.35 }
@@ -89,6 +92,33 @@ a { color: inherit; text-decoration: none }
 @media (hover: hover) { .tuile:hover { transform: translateY(-5px) } }
 .tuile:active { transform: scale(.97) }
 .vide { padding: 48px 0; text-align: center }
+.vide > .bouton { display: inline-grid; place-items: center; margin-top: 18px }
+.ciel .acces { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: grid; place-items: center; width: 48px; height: 48px }
+.ciel .acces svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.masquees { padding-top: 32px; color: var(--doux) }
+
+/* ---------- Réglages ---------- */
+.bouton { min-height: 48px; padding: 0 22px; border-radius: 24px; background: var(--encre); color: var(--fond); font-weight: 600; transition: scale .2s var(--ressort) }
+.bouton.clair { background: var(--creux); color: var(--encre) }
+.bouton:active { scale: .96 }
+.bouton:disabled { opacity: .4; cursor: default }
+.reglages { padding-bottom: max(48px, env(safe-area-inset-bottom)) }
+.reglages > header { padding: 12px 0 22px }
+.reglages > header h2 { font-size: clamp(28px, 6vw, 40px) }
+.reglages > header p { margin-top: 8px; color: var(--doux) }
+.tout { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-block: 12px; background: var(--fond) }
+.tout output { flex: 1 1 100%; font: 600 20px var(--titre) }
+.tout .bouton { flex: 1 1 0; padding: 0 12px }
+@media (min-width: 620px) { .tout output { flex: 1 1 auto } .tout .bouton { flex: none; padding: 0 22px } }
+.groupes { columns: 1; column-gap: 14px; margin-top: 8px }
+@media (min-width: 860px) { .groupes { columns: 2 } }
+.groupe { overflow: hidden; break-inside: avoid; margin-bottom: 14px; border-radius: 26px; background: var(--carte); animation: monte .55s var(--ressort) backwards }
+.groupe .bascule { padding: 11px 20px; border-top: 1px solid var(--creux) }
+.groupe .bascule:first-child { padding-block: 16px; border: 0; background: var(--bloc); color: var(--nuit) }
+.groupe .bascule:first-child label { font: 600 21px var(--titre) }
+.groupe .bascule:first-child small { color: inherit }
+.groupe .bascule:first-child input { background: #15161a40 }
+.groupe .bascule:first-child input:checked { background: var(--nuit) }
 footer { display: grid; gap: 6px; padding: 48px 0 max(36px, env(safe-area-inset-bottom)); font-size: 14px; color: var(--doux); max-width: 64ch }
 
 @media (min-width: 620px) { .rue { height: clamp(250px, 26vw, 330px) } }
@@ -227,6 +257,7 @@ details[open] > :not(summary) { animation: apparait .4s var(--ressort) }
 .legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; font-size: 14px }
 .legende li { display: flex; align-items: center; gap: 7px }
 .cascade { display: grid; gap: 13px }
+.aide + .cascade { margin-top: 16px }
 .cascade li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 12px }
 .cascade b { font: 600 18px var(--titre) }
 .cascade .total b { font-size: 21px }
@@ -238,7 +269,7 @@ details[open] > :not(summary) { animation: apparait .4s var(--ressort) }
 .cascade .plus i { opacity: .55 }
 .paliers li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border-radius: 12px }
 .paliers li:nth-child(odd) { background: var(--fond) }
-.paliers b { font: 600 17px var(--titre) }
+.paliers b { flex: none; font: 600 17px var(--titre) }
 .paliers li.actif:nth-child(n) { background: var(--bloc); color: var(--nuit) }
 .lignes div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--creux) }
 .lignes dt { line-height: 1.3 }

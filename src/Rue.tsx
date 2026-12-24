@@ -50,7 +50,7 @@ export function Rue({ onChoix }: { onChoix: (c: Categorie) => void }) {
         })}
       </g>
       <rect y="246" width="1200" height="44" className="trottoir" />
-      <Arbre x={350} r={24} /><Arbre x={300} r={17} /><Arbre x={858} r={24} /><Arbre x={910} r={18} />
+      <Arbre x={350} r={24} /><Arbre x={300} r={17} /><Arbre x={842} r={15} /><Arbre x={962} r={22} />
       <Arbre x={150} r={26} /><Arbre x={1070} r={26} /><Arbre x={40} r={20} /><Arbre x={1160} r={18} />
 
       {/* Vendeurs : la maison à vendre */}
@@ -99,6 +99,18 @@ export function Rue({ onChoix }: { onChoix: (c: Categorie) => void }) {
         <rect x="734" y="206" width="44" height="30" className="fenetre allumee" />
         {[0, 1, 2].map((i) => <rect key={i} x={738 + i * 13} y="211" width="10" height="13" className={['b-vendeur', 'b-acheteur', 'b-investisseur'][i]} />)}
         <rect x="786" y="206" width="18" height="42" fill={INK} />
+      </g>
+
+      {/* Cas particuliers : la maison de famille */}
+      <g className="batiment" onClick={() => onChoix('particulier')} style={{ animationDelay: '.37s' }}>
+        <rect x="912" y="128" width="12" height="30" fill={INK} />
+        <rect x="860" y="172" width="78" height="76" className="b-particulier" />
+        <rect x="920" y="172" width="18" height="76" className="ombre" />
+        <path d="M850 176l22-36h54l22 36z" fill={INK} />
+        <path d="M886 158a13 13 0 0 1 26 0v4h-26z" className="fenetre allumee" />
+        <Fenetres x={868} y={182} cols={2} rangs={1} l={16} h={20} dx={44} graine={4} />
+        <path d="M889 248v-28a10 10 0 0 1 20 0v28z" fill={INK} />
+        <circle cx="905" cy="234" r="1.600" className="b-activite" />
       </g>
     </svg>
   )

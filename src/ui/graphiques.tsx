@@ -18,13 +18,15 @@ function graduations(min: number, max: number) {
   return liste
 }
 
-function Axe({ ticks, y, largeur }: { ticks: number[]; y: (v: number) => number; largeur: number }) {
+type Format = (n: number) => string
+
+function Axe({ ticks, y, largeur, format = eurCourt }: { ticks: number[]; y: (v: number) => number; largeur: number; format?: Format }) {
   return (
     <g className="axe">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={GAUCHE} x2={largeur} y1={y(t)} y2={y(t)} className={t === 0 ? 'zero' : undefined} />
-          <text x={GAUCHE - 8} y={y(t) + 4} textAnchor="end">{eurCourt(t)}</text>
+          <text x={GAUCHE - 8} y={y(t) + 4} textAnchor="end">{format(t)}</text>
         </g>
       ))}
     </g>
@@ -127,7 +129,9 @@ export function Courbe({ points, repere, nomX, onRepere, description }: {
 }
 
 /** Colonnes, simples ou empilées. */
-export function Colonnes({ donnees, series, actif, onActif, etiquettes, description }: {
+export function Colonnes({ donnees, series, actif, onActif, etiquettes, description, format }: {
+  /** Remplace l'affichage en euros. */
+  format?: Format
   donnees: { nom: string; valeurs: number[] }[]
   series: { nom: string; couleur: string }[]
   actif?: number
@@ -152,7 +156,7 @@ export function Colonnes({ donnees, series, actif, onActif, etiquettes, descript
     <div ref={ref} className="graphe" role="img" aria-label={description} onPointerLeave={() => setSurvol(null)}>
       {largeur > 0 && (
         <svg width={largeur} height={H}>
-          <Axe ticks={ticks} y={y} largeur={largeur} />
+          <Axe ticks={ticks} y={y} largeur={largeur} format={format} />
           {donnees.map((d, i) => {
             const cx = GAUCHE + bande * (i + 0.5)
             const estompe = survol !== null ? survol !== i : actif !== undefined && actif !== i
@@ -172,7 +176,7 @@ export function Colonnes({ donnees, series, actif, onActif, etiquettes, descript
                     <path key={s.nom} fill={s.couleur} d={`M${g} ${y0 + h}V${y0 + r}Q${g} ${y0} ${g + r} ${y0}H${dr - r}Q${dr} ${y0} ${dr} ${y0 + r}V${y0 + h}Z`} />
                   )
                 })}
-                {etiquettes && <text x={cx} y={y(base) - 8} textAnchor="middle" className="etiquette">{eurCourt(totaux[i])}</text>}
+                {etiquettes && <text x={cx} y={y(base) - 8} textAnchor="middle" className="etiquette">{(format ?? eurCourt)(totaux[i])}</text>}
                 {i % saut === 0 && <text x={cx} y={H - 6} textAnchor="middle" className="nom">{d.nom}</text>}
                 <rect
                   x={GAUCHE + bande * i} y={0} width={bande} height={H} fill="transparent"
@@ -188,7 +192,7 @@ export function Colonnes({ donnees, series, actif, onActif, etiquettes, descript
       )}
       {!etiquettes && survol !== null && (
         <Bulle x={GAUCHE + bande * (survol + 0.5)} largeur={largeur}>
-          {series.map((s, k) => <span key={s.nom}><i style={{ background: s.couleur }} />{s.nom} <b>{eur(donnees[survol].valeurs[k])}</b></span>)}
+          {series.map((s, k) => <span key={s.nom}><i style={{ background: s.couleur }} />{s.nom} <b>{(format ?? eur)(donnees[survol].valeurs[k])}</b></span>)}
         </Bulle>
       )}
     </div>
@@ -198,7 +202,7 @@ export function Colonnes({ donnees, series, actif, onActif, etiquettes, descript
 export interface Etape { nom: string; valeur: number; type: 'total' | 'plus' | 'moins' }
 
 /** Cascade horizontale : chaque ligne repart là où la précédente s'arrête. */
-export function Cascade({ etapes }: { etapes: Etape[] }) {
+export function Cascade({ etapes, format = eur }: { etapes: Etape[]; format?: Format }) {
   const v = useAnime(etapes.map((e) => e.valeur), true)
   let cumul = 0
   const barres = etapes.map((e, i) => {
@@ -213,7 +217,7 @@ export function Cascade({ etapes }: { etapes: Etape[] }) {
       {barres.map((b) => (
         <li key={b.nom} className={b.type}>
           <span>{b.nom}</span>
-          <b>{b.type === 'moins' && b.valeur > 0.5 ? '−\u00a0' : ''}{eur(b.valeur)}</b>
+          <b>{b.type === 'moins' && b.valeur > 0.5 ? '−\u00a0' : ''}{format(b.valeur)}</b>
           <div className="piste">
             <i style={{ left: `${((b.a - min) / etendue) * 100}%`, width: `${((b.b - b.a) / etendue) * 100}%` }} />
             {min < -0.5 && <em style={{ left: `${(-min / etendue) * 100}%` }} />}

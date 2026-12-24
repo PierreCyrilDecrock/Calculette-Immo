@@ -145,10 +145,10 @@ export function tauxDepartement(dept: string, primo: boolean) {
   return primo ? Math.min(taux, DMTO.premierePropriete[dept] ?? DMTO.plafondPrimo) : taux
 }
 
-export function emoluments(prix: number) {
+export function emoluments(prix: number, bareme = EMOLUMENTS) {
   let bas = 0
   let total = 0
-  for (const t of EMOLUMENTS) {
+  for (const t of bareme) {
     if (prix <= bas) break
     total += pct(Math.min(prix, t.jusqua) - bas, t.taux)
     bas = t.jusqua

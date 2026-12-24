@@ -1,3 +1,5 @@
+import type { Dpe, Menage, Zone } from './calc/baremes'
+import type { LogementPTZ, Sexe, TvaRevente } from './calc/projets'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 /** Un seul dossier pour toute l'application : un chiffre saisi une fois suit d'une calculette à l'autre. */
@@ -16,6 +18,35 @@ export const DEFAUT = {
   prixLoc: 180_000, travauxLoc: 5_000, loyer: 950, vacance: 0.5, chargesLoc: 900, fonciereLoc: 1_000, gestion: 0, apportLoc: 40_000,
   // activité
   part: 75, cotisations: 25.6, fraisDossierVente: 150, versementLiberatoire: true, tmi: 11, ventes: 8,
+  // estimation
+  surface: 70, typeBien: 'appartement' as 'maison' | 'appartement', dpe: 'D' as Dpe, etat: 0, etage: 0, exterieur: 0, stationnement: 0, ajustement: 0,
+  prixA: 285_000, surfaceA: 68, prixB: 262_000, surfaceB: 65, prixC: 318_000, surfaceC: 74,
+  // prix affiché
+  prixCompare: 300_000, menage: 'couple' as Menage,
+  // crédit en cours du vendeur
+  capitalDu: 120_000, tauxPret: 1.8, exonereIndemnite: false, autresFrais: 1_000, mensualiteActuelle: 850,
+  // acheter ou louer
+  loyerActuel: 1_100, evolutionPrix: 1, evolutionLoyer: 1.5, placement: 2.5, chargesProprio: 2_400, fraisRevente: 5,
+  // foyer, prêt à taux zéro et aides
+  revenuFiscal: 34_000, personnes: 3, zone: 'B1' as Zone, logementPTZ: 'collectif' as LogementPTZ, prixPTZ: 230_000, travauxPTZ: 60_000, idf: false,
+  ecartTaux: 0.5,
+  // prêt relais
+  prixNouveau: 350_000, quotiteRelais: 65, tauxRelais: 4.6, moisRelais: 12, franchiseTotale: false,
+  // travaux et DPE
+  travauxDpe: 45_000, dpeActuel: 'F' as Dpe, dpeVise: 'C' as Dpe,
+  // comparatif fiscal
+  meubles: 6_000, supplementMeuble: 10, comptabilite: 600, distribuer: true, tmiFoyer: 30,
+  // courte durée
+  nuitee: 85, occupation: 55, sejour: 3, menageSejour: 45, commissionPlateforme: 18.6, conciergerie: 0, chargesCourte: 180, residencePrincipaleLouee: false,
+  // achat-revente
+  achatAR: 150_000, travauxAR: 40_000, tvaTravaux: 10, reventeAR: 265_000, honorairesAR: 5, moisAR: 9, apportAR: 60_000, tauxAR: 5, chargesAR: 150,
+  marchand: true, tvaRevente: 'exoneree' as TvaRevente, margeCible: 12,
+  // viager
+  valeurViager: 300_000, couple: false, sexe: 'femme' as Sexe, age: 75, sexeConjoint: 'homme' as Sexe, ageConjoint: 78, viagerOccupe: true, loyerViager: 1_000, bouquet: 30, tauxTechnique: 2,
+  // soulte
+  partSortant: 50, separation: true,
+  // objectif
+  revenuVise: 36_000, fraisFixes: 2_400, mandatsVendus: 50, estimationsGagnees: 40, visitesParVente: 12,
 }
 export type Dossier = typeof DEFAUT
 export type Modifier = (m: Partial<Dossier>) => void
