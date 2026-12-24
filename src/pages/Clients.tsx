@@ -31,7 +31,7 @@ export function Clients() {
           </span>
           <Chevron />
         </a>
-        <p className="aide">Les fiches restent sur cet appareil. Rien n'est envoyé tant que vous ne partagez pas un PDF ou une sauvegarde. Effacer les données du navigateur efface aussi les fiches.</p>
+        <p className="aide">Les fiches restent sur cet appareil. Rien n'en sort tant que vous ne partagez pas un PDF ou une sauvegarde, ou ne cherchez pas l'adresse du bien. Effacer les données du navigateur efface aussi les fiches.</p>
       </main>
     </>
   )

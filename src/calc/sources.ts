@@ -119,6 +119,21 @@ export const SOURCES = {
     regle: "Les prix réellement signés chez le notaire sont publics. Relevez trois ventes récentes, proches et de surface voisine. Les ventes affichées au départ sont des exemples.",
     lien: { nom: 'Demandes de valeurs foncières, données officielles', url: 'https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres/' },
   },
+  ventesSecteur: {
+    titre: 'Ventes autour du bien',
+    regle: "Prix de vente publiés par les Finances publiques, sans les frais de notaire ni les honoraires d'agence payés par l'acquéreur. Le fichier paraît en avril et en octobre : les ventes des derniers mois manquent. Sont écartées les ventes de plusieurs logements, avec un commerce, sur plan ou aux enchères, et celles dont le prix au m² s'éloigne de plus de 2,5 fois la médiane. La surface est celle déclarée aux impôts, qui peut différer de la loi Carrez.",
+    lien: { nom: 'Demandes de valeurs foncières géolocalisées', url: 'https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/' },
+  },
+  dpeAdresse: {
+    titre: 'DPE à cette adresse',
+    regle: "Diagnostics déposés à l'Ademe depuis juillet 2021, encore valables et non remplacés. L'étage et la porte sont ceux saisis par le diagnostiqueur. Les DPE plus anciens ne sont plus valables.",
+    lien: { nom: 'Ademe, DPE des logements existants', url: 'https://data.ademe.fr/datasets/dpe03existant' },
+  },
+  risquesAdresse: {
+    titre: 'Risques du secteur',
+    regle: "Risques naturels et technologiques recensés par l'État. Ce résumé ne remplace pas l'état des risques, que le vendeur doit remettre à l'acquéreur dès la première visite.",
+    lien: { nom: 'Géorisques', url: 'https://www.georisques.gouv.fr/' },
+  },
   delaiVente: {
     titre: 'Délai de vente et négociation',
     regle: "Au 3e trimestre 2026, le réseau Laforêt mesure en moyenne 101 jours pour vendre et 4,8 % de négociation : 84 jours et 3,2 % à Paris, 99 jours et 4,6 % en Île-de-France, 101 jours et 5,1 % en régions. Ce sont les ventes d'un seul réseau : celles du secteur priment.",

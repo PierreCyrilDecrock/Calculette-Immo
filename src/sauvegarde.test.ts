@@ -37,6 +37,14 @@ describe('fichier de sauvegarde', () => {
     const complet: Contenu = { ...CONTENU, clients: [fiche('c', 1, { dossiers: { vendre: { ...DEFAUT, offre1Prix: 301_000 }, acheter: DEFAUT, investir: DEFAUT } })], personnel: { ...DEFAUT, delaiJuste: 90 } }
     expect(await ouvrir(await chiffrer(complet, MDP), MDP)).toEqual(complet)
   })
+  it('garde ce qu’un rendez-vous préparé a mis dans la fiche : adresse, DPE et ventes retenues', async () => {
+    const vendre = { typeBien: 'maison', surface: 110, dept: '69', dpe: 'E', prixA: 358_000, surfaceA: 86, prixB: 265_000, surfaceB: 100, prixC: 585_000, surfaceC: 110 } as const
+    const [c] = (await ouvrir(await chiffrer({ ...CONTENU, clients: [fiche('r', 1, { adresse: '12 Rue Inventée 69001 Lyon', dossiers: { vendre } })] }, MDP), MDP)).clients
+    expect(c.adresse).toBe('12 Rue Inventée 69001 Lyon')
+    expect(c.dossiers.vendre).toEqual(vendre)
+  })
+  it('garde une fiche qui ne contient encore qu’une adresse', () =>
+    expect(lireContenu({ clients: [{ ...nouveauClient('s', '2026-12-24'), adresse: '12 Rue Inventée' }] }).clients).toHaveLength(1))
   it('ne laisse rien lire sans le mot de passe', () => {
     expect(texte).not.toMatch(/Zoé|exemple\.fr|01 23|320000|Agent|123 456/)
     expect(Object.keys(JSON.parse(texte)).sort()).toEqual(['aide', 'donnees', 'format', 'iterations', 'iv', 'sel', 'version'])
@@ -73,7 +81,7 @@ describe('fichier de sauvegarde', () => {
     expect(await ouvrir(`\ufeff${texte.replace(/\n/g, '\r\n')}\r\n`, MDP)).toEqual(CONTENU))
   it('ouvre toujours un fichier de la première version', async () => {
     const c = await ouvrir(TEMOIN, "l'été à la plage")
-    expect(c.clients).toEqual([{ id: 'temoin1', nom: 'Zoé Témoin', telephone: '01 23 45 67 89', email: 'zoe@exemple.fr', projet: 'vendre', dossiers: { vendre: { prix: 320_000, honoraires: 5 } }, ouvertLe: '2026-12-24', modifieLe: 1_782_000_000_000 }])
+    expect(c.clients).toEqual([{ id: 'temoin1', nom: 'Zoé Témoin', telephone: '01 23 45 67 89', email: 'zoe@exemple.fr', adresse: '', projet: 'vendre', dossiers: { vendre: { prix: 320_000, honoraires: 5 } }, ouvertLe: '2026-12-24', modifieLe: 1_782_000_000_000 }])
     expect(c.profil).toEqual({ ...PROFIL_VIDE, nom: 'Agent Exemple', couleur: 'vert', ei: false })
     expect([c.personnel, c.marche, c.masquees]).toEqual([{ part: 80 }, MARCHE_DEFAUT, ['viager']])
   })

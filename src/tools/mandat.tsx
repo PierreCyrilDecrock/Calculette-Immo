@@ -30,6 +30,7 @@ function ChampsEstimation() {
   return (
     <>
       <Curseur label="Surface du bien" valeur={d.surface} onChange={(surface) => modifier({ surface })} min={9} max={250} limite={2_000} pas={1} unite="m²" />
+      <a className="bouton clair large" href="#rendez-vous">Trouver les ventes autour d'une adresse</a>
       {VENTES.map(([p, s], i) => (
         <Plus key={p} titre={`Vente comparable ${i + 1} : ${eur(d[p] / d[s])} / m²`}>
           <Curseur label={`Prix de la vente ${i + 1}`} info="ventesComparables" valeur={d[p]} onChange={(n) => modifier({ [p]: n })} min={10_000} max={1_000_000} limite={20_000_000} pas={1_000} />
