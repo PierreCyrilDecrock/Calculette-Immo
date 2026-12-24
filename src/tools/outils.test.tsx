@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { Accueil, Page, resume } from '../App'
+import { SOURCES, type Source } from '../calc/sources'
 import { DEFAUT, DossierContexte, type Dossier } from '../dossier'
 import { OUTILS } from '.'
 import { CATEGORIES } from './type'
@@ -37,6 +38,18 @@ describe.each(OUTILS)('$titre', (outil) => {
   it('remet à zéro les champs de sa famille', () => {
     expect(outil.cles.length).toBeGreaterThan(0)
     expect(outil.cles.every((c) => c in DEFAUT)).toBe(true)
+  })
+})
+
+describe('sources', () => {
+  it('justifie chaque calculette, sans source inutilisée', () => {
+    for (const o of OUTILS) expect(o.sources.length).toBeGreaterThan(0)
+    expect(new Set(OUTILS.flatMap((o) => o.sources))).toEqual(new Set(Object.keys(SOURCES)))
+  })
+  it.each(Object.values(SOURCES) as Source[])('$titre : règle rédigée et lien sécurisé', (s) => {
+    expect(s.regle.length).toBeGreaterThan(20)
+    if (s.lien) expect(s.lien.url).toMatch(/^https:\/\//)
+    if (s.extrait) expect(s.lien).toBeDefined()
   })
 })
 

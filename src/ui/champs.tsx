@@ -1,7 +1,9 @@
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import type { CleSource } from '../calc/sources'
 import { nombre } from '../format'
 import { useAnime } from './anime'
+import { Info } from './Info'
 
 export function Compteur({ valeur, format }: { valeur: number; format: (n: number) => string }) {
   const [v] = useAnime([valeur])
@@ -24,9 +26,51 @@ interface CurseurProps {
   /** Plafond de saisie au clavier, au-delà du curseur. */
   limite?: number
   aide?: ReactNode
+  info?: CleSource
 }
 
-export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€', limite = max, aide }: CurseurProps) {
+/** Bouton plus ou moins : un appui avance d'un pas, un appui prolongé fait défiler. */
+function Pas({ sens, label, onPas, disabled }: { sens: 1 | -1; label: string; onPas: () => void; disabled: boolean }) {
+  const action = useRef(onPas)
+  const minuteur = useRef(0)
+  const repete = useRef(false)
+  useEffect(() => {
+    action.current = onPas
+  })
+  const arreter = () => clearTimeout(minuteur.current)
+  useEffect(() => arreter, [])
+  useEffect(() => {
+    if (disabled) arreter()
+  }, [disabled])
+  const defiler = () => {
+    repete.current = true
+    action.current()
+    minuteur.current = window.setTimeout(defiler, 90)
+  }
+  return (
+    <button
+      type="button" className="pas" aria-label={label} disabled={disabled}
+      onPointerDown={(e) => {
+        // Le bouton garde l'appui même si la page bouge sous le doigt.
+        e.currentTarget.setPointerCapture(e.pointerId)
+        repete.current = false
+        arreter()
+        minuteur.current = window.setTimeout(defiler, 450)
+      }}
+      onPointerUp={arreter} onPointerCancel={arreter} onLostPointerCapture={arreter}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => {
+        // Le clic qui termine un appui prolongé ne compte pas.
+        if (!repete.current) onPas()
+        repete.current = false
+      }}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d={sens > 0 ? 'M4 10h12M10 4v12' : 'M4 10h12'} /></svg>
+    </button>
+  )
+}
+
+export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€', limite = max, aide, info }: CurseurProps) {
   const id = useId()
   const [brouillon, setBrouillon] = useState<string | null>(null)
   const position = ((Math.min(max, Math.max(min, valeur)) - min) / (max - min)) * 100
@@ -44,12 +88,15 @@ export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€',
     }
     setBrouillon(null)
   }
+  // Arrondi à 6 décimales : 3,85 + 0,05 doit donner 3,9.
+  const avancer = (sens: 1 | -1) => onChange(borne(Math.round((valeur + sens * pas) * 1e6) / 1e6))
+  const nomPas = `${nombre(pas)} ${unite}`.trim()
   const arrondi = Math.abs(valeur) >= 1000 ? Math.round(valeur) : Math.round(valeur * 100) / 100
 
   return (
     <div className="champ">
       <div className="champ-tete">
-        <label htmlFor={id}>{label}</label>
+        <span className="intitule"><label htmlFor={id}>{label}</label>{info && <Info cle={info} />}</span>
         <span className="saisie">
           <input
             id={id}
@@ -75,6 +122,8 @@ export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€',
           <span aria-hidden="true">{unite}</span>
         </span>
       </div>
+      <div className="reglage">
+      <Pas sens={-1} label={`${label} : moins ${nomPas}`} disabled={valeur <= min} onPas={() => avancer(-1)} />
       <input
         type="range"
         aria-label={`${label}, curseur`}
@@ -86,12 +135,15 @@ export function Curseur({ label, valeur, onChange, min, max, pas, unite = '€',
         style={{ '--p': `${position}%` } as CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
       />
+      <Pas sens={1} label={`${label} : plus ${nomPas}`} disabled={valeur >= limite} onPas={() => avancer(1)} />
+      </div>
       {aide && <p className="aide">{aide}</p>}
     </div>
   )
 }
 
-export function Choix<T extends string | number>({ label, valeur, options, onChange }: {
+export function Choix<T extends string | number>({ label, valeur, options, onChange, info }: {
+  info?: CleSource
   label: string
   valeur: T
   options: [T, string][]
@@ -101,7 +153,7 @@ export function Choix<T extends string | number>({ label, valeur, options, onCha
   const rang = Math.max(0, options.findIndex(([v]) => v === valeur))
   return (
     <fieldset className="champ">
-      <legend>{label}</legend>
+      <legend>{label}{info && <Info cle={info} />}</legend>
       <div className="choix" style={{ '--n': options.length, '--i': rang } as CSSProperties}>
         {options.map(([v, texte]) => (
           <label key={v}>
@@ -114,25 +166,28 @@ export function Choix<T extends string | number>({ label, valeur, options, onCha
   )
 }
 
-export function Bascule({ label, aide, valeur, onChange, disabled }: {
+export function Bascule({ label, aide, valeur, onChange, disabled, info }: {
+  info?: CleSource
   label: string
   aide?: string
   valeur: boolean
   onChange: (v: boolean) => void
   disabled?: boolean
 }) {
+  const id = useId()
   return (
-    <label className={`bascule${disabled ? ' inactif' : ''}`}>
+    <div className={`bascule${disabled ? ' inactif' : ''}`}>
       <span>
-        {label}
+        <span className="intitule"><label htmlFor={id}>{label}</label>{info && <Info cle={info} />}</span>
         {aide && <small>{aide}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={valeur} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-    </label>
+      <input id={id} type="checkbox" role="switch" checked={valeur} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    </div>
   )
 }
 
-export function Liste({ label, valeur, options, onChange, aide }: {
+export function Liste({ label, valeur, options, onChange, aide, info }: {
+  info?: CleSource
   label: string
   valeur: string
   options: [string, string][]
@@ -142,7 +197,7 @@ export function Liste({ label, valeur, options, onChange, aide }: {
   const id = useId()
   return (
     <div className="champ">
-      <label htmlFor={id}>{label}</label>
+      <span className="intitule"><label htmlFor={id}>{label}</label>{info && <Info cle={info} />}</span>
       <select id={id} value={valeur} onChange={(e) => onChange(e.target.value)}>
         {options.map(([v, t]) => (
           <option key={v} value={v}>{t}</option>

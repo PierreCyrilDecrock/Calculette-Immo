@@ -21,7 +21,7 @@ export function Pret() {
     <>
       <Curseur label="Durée du prêt" valeur={d.duree} onChange={(duree) => modifier({ duree: Math.round(duree) })} min={5} max={25} pas={1} unite="ans" />
       <Curseur
-        label="Taux du crédit" valeur={d.taux} onChange={(taux) => modifier({ taux })} min={0} max={7} limite={15} pas={0.05} unite="%"
+        label="Taux du crédit" valeur={d.taux} onChange={(taux) => modifier({ taux })} min={0} max={7} limite={15} pas={0.05} unite="%" info="tauxCredit"
         aide={moyen !== undefined && Math.abs(moyen - d.taux) > 0.001 && (
           <button type="button" className="lien" onClick={() => modifier({ taux: moyen })}>
             Utiliser la moyenne de décembre 2026 sur {d.duree} ans : {pourcent(moyen)}
@@ -34,14 +34,14 @@ export function Pret() {
 
 export const Assurance = () => {
   const { d, modifier } = useDossier()
-  return <Curseur label="Assurance emprunteur" valeur={d.assurance} onChange={(assurance) => modifier({ assurance })} min={0} max={1} limite={3} pas={0.01} unite="% / an" />
+  return <Curseur label="Assurance emprunteur" valeur={d.assurance} onChange={(assurance) => modifier({ assurance })} min={0} max={1} limite={3} pas={0.01} unite="% / an" info="assurance" />
 }
 
 export function Departement() {
   const { d, modifier } = useDossier()
   return (
     <Liste
-      label="Département du bien" valeur={d.dept} onChange={(dept) => modifier({ dept })}
+      label="Département du bien" info={d.neuf ? 'neuf' : 'droits'} valeur={d.dept} onChange={(dept) => modifier({ dept })}
       options={DEPARTEMENTS.map(([n, nom]) => [n, `${n} · ${nom}`])}
       aide={d.neuf ? undefined : `Part départementale : ${nombre(tauxDepartement(d.dept, d.primo))} %`}
     />
@@ -52,8 +52,8 @@ export function NeufPrimo() {
   const { d, modifier } = useDossier()
   return (
     <>
-      <Bascule label="Logement neuf" aide="Vendu avec TVA par un promoteur" valeur={d.neuf} onChange={(neuf) => modifier({ neuf })} />
-      <Bascule label="Premier achat" aide="Pas propriétaire de sa résidence principale depuis 2 ans" valeur={d.primo && !d.neuf} disabled={d.neuf} onChange={(primo) => modifier({ primo })} />
+      <Bascule label="Logement neuf" info="neuf" aide="Vendu avec TVA par un promoteur" valeur={d.neuf} onChange={(neuf) => modifier({ neuf })} />
+      <Bascule label="Premier achat" info="premierAchat" aide="Pas propriétaire de sa résidence principale depuis 2 ans" valeur={d.primo && !d.neuf} disabled={d.neuf} onChange={(primo) => modifier({ primo })} />
     </>
   )
 }

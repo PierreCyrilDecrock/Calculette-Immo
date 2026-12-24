@@ -118,9 +118,9 @@ describe('négociation, locatif et commission', () => {
     expect(r.cashflow).toBe(500)
   })
   it('décompose les honoraires sans perte', () => {
-    const c = m.commissionNette({ honorairesTTC: 12_000, partPct: 70, frais: 0, versementLiberatoire: true, tmi: 11, ventes: 10 })
+    const c = m.commissionNette({ honorairesTTC: 12_000, partPct: 70, cotisationsPct: 25.6, frais: 0, versementLiberatoire: true, tmi: 11, ventes: 10 })
     expect(c.commission).toBeCloseTo(7_000)
     expect(c.net).toBeCloseTo(7_000 * 0.72)
-    expect(c.tva + c.reseau + c.cotisations + c.impot + c.net).toBeCloseTo(12_000)
+    expect(c.tva + c.reseau + c.cotisations + c.formation + c.impot + c.net).toBeCloseTo(12_000)
   })
 })

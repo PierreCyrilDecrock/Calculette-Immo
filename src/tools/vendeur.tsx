@@ -2,6 +2,7 @@ import { coutAttente, fraisNotaire, netVendeur, plusValue, prixDepuisNet } from 
 import { useDossier, type Dossier } from '../dossier'
 import { eur, nombre, pourcent } from '../format'
 import { Bascule, Choix, Curseur, Plus } from '../ui/champs'
+import { Info } from '../ui/Info'
 import { Cascade, Courbe, Tableau } from '../ui/graphiques'
 import { Prix } from './communs'
 import type { Outil } from './type'
@@ -78,6 +79,7 @@ export const outilNet: Outil = {
   },
   Champs: ChampsNet,
   Visuel: VisuelNet,
+  sources: ['droits', 'emoluments'],
   titreVisuel: "Où va l'argent de la vente",
   note: "Avant remboursement du crédit et impôt éventuel sur la plus-value. Avec des honoraires à la charge de l'acquéreur, l'annonce doit indiquer leur pourcentage par rapport au prix hors honoraires.",
 }
@@ -103,9 +105,9 @@ function ChampsPV() {
       <Plus titre="Frais, travaux et nombre de vendeurs">
         <Curseur label="Nombre de vendeurs" valeur={d.cedants} onChange={(c) => modifier({ cedants: Math.max(1, Math.round(c)) })} min={1} max={6} limite={20} pas={1} unite="" aide="La surtaxe s'apprécie pour chaque vendeur" />
         <Curseur label="Honoraires et diagnostics payés par le vendeur" valeur={d.fraisVente} onChange={(fraisVente) => modifier({ fraisVente })} min={0} max={60_000} limite={2_000_000} pas={500} />
-        <Choix label="Frais d'achat" valeur={d.acquisitionReelle ? 1 : 0} onChange={(c) => modifier({ acquisitionReelle: c === 1 })} options={[[0, 'Forfait 7,5 %'], [1, 'Montant réel']]} />
+        <Choix label="Frais d'achat" info="forfaitsPV" valeur={d.acquisitionReelle ? 1 : 0} onChange={(c) => modifier({ acquisitionReelle: c === 1 })} options={[[0, 'Forfait 7,5 %'], [1, 'Montant réel']]} />
         {d.acquisitionReelle && <Curseur label="Frais d'achat réels" valeur={d.fraisAcquisition} onChange={(fraisAcquisition) => modifier({ fraisAcquisition })} min={0} max={100_000} limite={2_000_000} pas={500} />}
-        <Choix label="Travaux" valeur={d.travauxReels ? 1 : 0} onChange={(c) => modifier({ travauxReels: c === 1 })} options={[[0, 'Forfait 15 %'], [1, 'Factures']]} />
+        <Choix label="Travaux" info="forfaitsPV" valeur={d.travauxReels ? 1 : 0} onChange={(c) => modifier({ travauxReels: c === 1 })} options={[[0, 'Forfait 15 %'], [1, 'Factures']]} />
         {d.travauxReels
           ? <Curseur label="Travaux sur factures" valeur={d.travauxVendeur} onChange={(travauxVendeur) => modifier({ travauxVendeur })} min={0} max={200_000} limite={10_000_000} pas={500} />
           : d.annees < 5 && <p className="aide">Le forfait de 15 % s'ouvre après 5 ans de détention : aucun montant de travaux n'est retenu.</p>}
@@ -130,9 +132,9 @@ function VisuelPV() {
       <h3>Détail de l'impôt</h3>
       <dl className="lignes">
         <div><dt>Plus-value brute</dt><dd>{eur(r.brute)}</dd></div>
-        <div><dt>Impôt sur le revenu, après {nombre(r.abattements.impot)} % d'abattement</dt><dd>{eur(r.impot)}</dd></div>
+        <div><dt>Impôt sur le revenu, après {nombre(r.abattements.impot)} % d'abattement<Info cle="impotPV" /></dt><dd>{eur(r.impot)}</dd></div>
         <div><dt>Prélèvements sociaux, après {nombre(r.abattements.sociaux)} % d'abattement</dt><dd>{eur(r.sociaux)}</dd></div>
-        <div><dt>Surtaxe au-delà de 50 000 € par vendeur</dt><dd>{eur(r.surtaxe)}</dd></div>
+        <div><dt>Surtaxe au-delà de 50 000 € par vendeur<Info cle="surtaxe" /></dt><dd>{eur(r.surtaxe)}</dd></div>
       </dl>
       <Tableau entetes={['Détention', 'Impôt total']} lignes={ANNEES.map((a) => [`${a} ans`, eur(points[a])])} />
     </>
@@ -170,6 +172,7 @@ export const outilPV: Outil = {
   },
   Champs: ChampsPV,
   Visuel: VisuelPV,
+  sources: ['impotPV', 'forfaitsPV', 'surtaxe'],
   titreVisuel: "L'impôt fond avec les années",
   note: "Règles des particuliers résidents fiscaux : 19 % d'impôt et 17,2 % de prélèvements sociaux. Le forfait de 7,5 % suppose un bien acheté, et non reçu en donation ou en succession. Les amortissements LMNP ne sont pas pris en compte. Le notaire établit le calcul définitif.",
 }
@@ -185,7 +188,7 @@ function ChampsAttente() {
     <>
       <Prix label="Valeur du bien" />
       <Curseur label="Mois d'attente" valeur={d.mois} onChange={(m) => modifier({ mois: Math.round(m) })} min={1} max={24} pas={1} unite="mois" />
-      <Curseur label="Évolution des prix sur un an" valeur={d.evolution} onChange={(evolution) => modifier({ evolution })} min={-10} max={5} pas={0.5} unite="%" aide="Votre hypothèse pour ce secteur : une baisse se note en négatif" />
+      <Curseur label="Évolution des prix sur un an" info="evolution" valeur={d.evolution} onChange={(evolution) => modifier({ evolution })} min={-10} max={5} pas={0.5} unite="%" aide="Votre hypothèse pour ce secteur : une baisse se note en négatif" />
       <Curseur label="Intérêts et assurance du crédit" valeur={d.interets} onChange={(interets) => modifier({ interets })} min={0} max={2_000} limite={20_000} pas={10} unite="€ / mois" aide="Sans le capital remboursé, qui reste acquis au vendeur" />
       <Curseur label="Charges et entretien" valeur={d.chargesMois} onChange={(chargesMois) => modifier({ chargesMois })} min={0} max={1_000} limite={10_000} pas={10} unite="€ / mois" />
       <Curseur label="Taxe foncière" valeur={d.fonciere} onChange={(fonciere) => modifier({ fonciere })} min={0} max={6_000} limite={50_000} pas={50} unite="€ / an" />
@@ -242,6 +245,7 @@ export const outilAttente: Outil = {
   },
   Champs: ChampsAttente,
   Visuel: VisuelAttente,
+  sources: ['evolution'],
   titreVisuel: "L'addition, mois après mois",
   note: "L'évolution des prix est une hypothèse, pas une prévision. Le calcul suppose que le bien se vendrait à sa valeur du moment à la fin de l'attente.",
 }

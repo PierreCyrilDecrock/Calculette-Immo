@@ -226,7 +226,7 @@ export function Cascade({ etapes }: { etapes: Etape[] }) {
 
 /** Anneau de répartition, avec un chiffre au centre. */
 export function Anneau({ parts, centre, sousCentre }: {
-  parts: { nom: string; valeur: number; couleur: string }[]
+  parts: { nom: string; valeur: number; couleur: string; info?: ReactNode }[]
   centre: string
   sousCentre: string
 }) {
@@ -262,7 +262,7 @@ export function Anneau({ parts, centre, sousCentre }: {
         {parts.map((p, i) => (
           <li key={p.nom} onPointerEnter={() => setSurvol(i)} onPointerLeave={() => setSurvol(null)}>
             <i style={{ background: p.couleur }} />
-            <span>{p.nom}<small>{Math.round((Math.max(0, p.valeur) / reel) * 100)}&nbsp;%</small></span>
+            <span>{p.nom}{p.info}<small>{Math.round((Math.max(0, p.valeur) / reel) * 100)}&nbsp;%</small></span>
             <b>{eur(p.valeur)}</b>
           </li>
         ))}
@@ -272,11 +272,11 @@ export function Anneau({ parts, centre, sousCentre }: {
 }
 
 /** Jauge horizontale avec une limite. */
-export function Jauge({ valeur, limite, max, nom, texte }: { valeur: number; limite: number; max: number; nom: string; texte: string }) {
+export function Jauge({ valeur, limite, max, nom, texte, info }: { valeur: number; limite: number; max: number; nom: string; texte: string; info?: ReactNode }) {
   const [v] = useAnime([valeur], true)
   return (
     <div className="jauge">
-      <p><span>{nom}</span><b>{texte}</b></p>
+      <div className="jauge-tete"><span>{nom}{info}</span><b>{texte}</b></div>
       <div>
         <i style={{ width: `${Math.min(100, (v / max) * 100)}%` }} />
         <em style={{ left: `${(limite / max) * 100}%` }} />

@@ -3,13 +3,14 @@ import { commissionNette } from '../calc/moteurs'
 import { useDossier, type Dossier } from '../dossier'
 import { eur, nombre, pluriel, pourcent } from '../format'
 import { Choix, Curseur, Plus } from '../ui/champs'
+import { Info } from '../ui/Info'
 import { Anneau } from '../ui/graphiques'
 import { Prix } from './communs'
 import type { Outil } from './type'
 
 const commission = (d: Dossier) =>
   commissionNette({
-    honorairesTTC: (d.prix * d.honoraires) / 100, partPct: d.part, frais: d.fraisDossierVente,
+    honorairesTTC: (d.prix * d.honoraires) / 100, partPct: d.part, cotisationsPct: d.cotisations, frais: d.fraisDossierVente,
     versementLiberatoire: d.versementLiberatoire, tmi: d.tmi, ventes: d.ventes,
   })
 
@@ -21,8 +22,14 @@ function Champs() {
       <Curseur label="Honoraires" valeur={d.honoraires} onChange={(honoraires) => modifier({ honoraires })} min={0} max={12} limite={20} pas={0.1} unite="%" aide={`Soit ${eur((d.prix * d.honoraires) / 100)} TTC`} />
       <Curseur label="Votre part des honoraires" valeur={d.part} onChange={(part) => modifier({ part })} min={30} max={100} pas={1} unite="%" aide="Selon le barème de votre réseau, sur le montant hors taxes" />
       <Curseur label="Ventes par an" valeur={d.ventes} onChange={(v) => modifier({ ventes: Math.round(v) })} min={1} max={40} limite={200} pas={1} unite="" />
+      <Curseur
+        label="Cotisations Urssaf" valeur={d.cotisations} onChange={(cotisations) => modifier({ cotisations })} min={0} max={50} pas={0.1} unite="%" info="cotisations"
+        aide={Math.abs(d.cotisations - MICRO.cotisations) > 0.001
+          ? <button type="button" className="lien" onClick={() => modifier({ cotisations: MICRO.cotisations })}>Revenir au taux officiel 2026 : {nombre(MICRO.cotisations)} %</button>
+          : 'Taux officiel 2026 en BNC, hors formation professionnelle'}
+      />
       <Plus titre="Impôt et frais">
-        <Choix label="Impôt sur le revenu" valeur={d.versementLiberatoire ? 1 : 0} onChange={(c) => modifier({ versementLiberatoire: c === 1 })} options={[[1, 'Libératoire 2,2 %'], [0, 'Barème']]} />
+        <Choix label="Impôt sur le revenu" info="impotMicro" valeur={d.versementLiberatoire ? 1 : 0} onChange={(c) => modifier({ versementLiberatoire: c === 1 })} options={[[1, 'Libératoire 2,2 %'], [0, 'Barème']]} />
         {!d.versementLiberatoire && <Choix label="Tranche d'imposition" valeur={d.tmi} onChange={(tmi) => modifier({ tmi })} options={[[0, '0 %'], [11, '11 %'], [30, '30 %'], [41, '41 %']]} />}
         <Curseur label="Frais par vente" valeur={d.fraisDossierVente} onChange={(fraisDossierVente) => modifier({ fraisDossierVente })} min={0} max={2_000} limite={50_000} pas={10} aide="Photos, déplacements, annonces" />
       </Plus>
@@ -41,9 +48,18 @@ function Visuel() {
           { nom: 'Votre revenu net', valeur: c.net, couleur: 'var(--s4)' },
           { nom: 'Part du réseau', valeur: c.reseau, couleur: 'var(--s1)' },
           { nom: 'TVA', valeur: c.tva, couleur: 'var(--s2)' },
-          { nom: 'Cotisations, impôt et frais', valeur: c.cotisations + c.impot + c.frais, couleur: 'var(--s3)' },
+          { nom: 'Cotisations, impôt et frais', valeur: c.cotisations + c.formation + c.impot + c.frais, couleur: 'var(--s3)' },
         ]}
       />
+      <h3>De la commission au net</h3>
+      <dl className="lignes">
+        <div><dt>Commission brute HT</dt><dd>{eur(c.commission)}</dd></div>
+        <div><dt>Cotisations Urssaf, {nombre(d.cotisations)} %<Info cle="cotisations" /></dt><dd>−{'\u00a0'}{eur(c.cotisations)}</dd></div>
+        <div><dt>Formation, {nombre(MICRO.formation)} %<Info cle="formation" /></dt><dd>−{'\u00a0'}{eur(c.formation)}</dd></div>
+        <div><dt>{d.versementLiberatoire ? `Impôt libératoire, ${nombre(MICRO.versementLiberatoire)} %` : `Impôt au barème, tranche à ${d.tmi} %`}<Info cle="impotMicro" /></dt><dd>−{'\u00a0'}{eur(c.impot)}</dd></div>
+        <div><dt>Frais par vente</dt><dd>−{'\u00a0'}{eur(c.frais)}</dd></div>
+        <div><dt><b>Net pour vous</b></dt><dd>{eur(c.net)}</dd></div>
+      </dl>
       {c.caAnnuel > MICRO.plafondCA ? (
         <p className="alerte"><b>Plafond dépassé.</b> {pluriel(d.ventes, 'vente')} représentent {eur(c.caAnnuel)} de commissions, au-delà des {eur(MICRO.plafondCA)} de la micro-entreprise. Au régime réel, le calcul change.</p>
       ) : c.caAnnuel > MICRO.seuilTVA && (
@@ -58,7 +74,7 @@ export const outilCommission: Outil = {
   titre: 'Commission nette',
   accroche: 'Ce qui vous reste après une vente',
   categorie: 'activite',
-  cles: ['prix', 'honoraires', 'part', 'ventes', 'versementLiberatoire', 'tmi', 'fraisDossierVente'],
+  cles: ['prix', 'honoraires', 'part', 'cotisations', 'ventes', 'versementLiberatoire', 'tmi', 'fraisDossierVente'],
   resultat: (d) => {
     const c = commission(d)
     const ttc = (d.prix * d.honoraires) / 100
@@ -76,6 +92,7 @@ export const outilCommission: Outil = {
   },
   Champs,
   Visuel,
+  sources: ['cotisations', 'formation', 'impotMicro', 'plafondMicro', 'seuilTVA'],
   titreVisuel: "Le partage des honoraires",
-  note: `Agent commercial en micro-entreprise : ${nombre(MICRO.cotisations)} % de cotisations et ${nombre(MICRO.formation)} % de formation, taux 2026, sans réduction Acre. Le versement libératoire dépend des revenus du foyer. Au barème, l'impôt porte sur 66 % des commissions. Hors abonnement au réseau et cotisation foncière des entreprises.`,
+  note: `Agent commercial en micro-entreprise : cotisations et formation calculées sur les commissions encaissées, sans réduction Acre. Le versement libératoire dépend des revenus du foyer. Au barème, l'impôt porte sur 66 % des commissions. Hors abonnement au réseau et cotisation foncière des entreprises.`,
 }

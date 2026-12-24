@@ -13,6 +13,8 @@ export const DMTO = {
   } as Record<string, number>,
   /** Un primo-accédant n'est pas concerné par la hausse au-delà de 4,5 %. */
   plafondPrimo: 4.5,
+  /** Taux votés pour une première propriété (art. 1594 F septies du CGI). */
+  premierePropriete: { '73': 4 } as Record<string, number>,
   taxeCommunale: 1.2,
   /** Prélèvement de l'État, en % de la part départementale. */
   fraisAssiette: 2.37,

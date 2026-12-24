@@ -142,7 +142,7 @@ footer { display: grid; gap: 6px; padding: 48px 0 max(36px, env(safe-area-inset-
 /* ---------- Champs ---------- */
 .champs > * + *, .plus > div > * + * { margin-top: 22px }
 .champ-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px }
-.champ > label, .champ legend, .champ-tete label { font-weight: 550; line-height: 1.25 }
+.champ label, .champ legend, .bascule label { font-weight: 550; line-height: 1.25 }
 .champ > .aide { margin-top: 2px }
 .saisie { flex: none; display: flex; align-items: baseline; gap: 5px; padding: 7px 12px; border-radius: 14px; background: var(--fond); white-space: nowrap; transition: box-shadow .2s }
 .saisie:focus-within { box-shadow: 0 0 0 2.5px var(--accent) }
@@ -178,6 +178,33 @@ details[open] > summary::after { rotate: 225deg }
 .champs .plus { margin-top: 14px }
 .plus > div { padding: 8px 0 12px }
 details[open] > :not(summary) { animation: apparait .4s var(--ressort) }
+
+/* ---------- Plus, moins et sources ---------- */
+.reglage { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; margin: 4px -4px 0 }
+.reglage input[type='range'] { margin: 0 }
+.pas { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--fond); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: scale .2s var(--ressort), background .2s }
+.pas svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; pointer-events: none }
+.pas:active { scale: .88; background: var(--bloc); color: var(--nuit) }
+.pas:disabled { opacity: .35; cursor: default }
+.intitule { display: inline-flex; align-items: center }
+.info { flex: none; display: inline-grid; place-items: center; vertical-align: middle; width: 44px; height: 44px; margin: -12px -10px -12px -5px; padding: 0; color: var(--doux) }
+.info > svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
+.info path { stroke-width: 2.2 }
+.source { width: min(100%, 460px); max-width: none; margin: auto auto 0; padding: 0; border: 0; border-radius: 30px 30px 0 0; background: var(--fond); color: var(--encre); font-weight: 400; font-size: 16px; line-height: 1.5; text-align: left; white-space: normal }
+.source::backdrop { background: #0b0d1c80 }
+.source > div { display: grid; gap: 14px; padding: 26px 22px max(22px, env(safe-area-inset-bottom)) }
+.source h2 { font-size: 23px }
+.source blockquote { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--carte) }
+.source a { justify-self: start; padding: 8px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
+.source small { color: var(--doux); font-size: 14px }
+.source button { min-height: 50px; border-radius: 25px; background: var(--encre); color: var(--fond); font-weight: 600 }
+.source[open] { animation: glisse .4s var(--ressort) }
+.source[open]::backdrop { animation: voile .3s }
+@media (min-width: 620px) { .source { margin: auto; border-radius: 30px } }
+.sources li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--creux); line-height: 1.3 }
+.sources summary { min-height: 44px }
+@keyframes glisse { from { translate: 0 60px; opacity: 0 } }
+@keyframes voile { from { opacity: 0 } }
 
 /* ---------- Graphiques ---------- */
 .graphe { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; min-height: 236px }
@@ -218,24 +245,24 @@ details[open] > :not(summary) { animation: apparait .4s var(--ressort) }
 .lignes dd { flex: none; font: 600 17px var(--titre); white-space: nowrap }
 .anneau { display: grid; gap: 22px; align-items: center }
 .anneau > div { position: relative; width: min(100%, 270px); margin-inline: auto }
-.anneau svg { display: block; width: 100% }
-.anneau circle { fill: none; transition: stroke-width .25s var(--ressort) }
-.anneau .fond { stroke: var(--creux); stroke-width: 28; opacity: .5 }
-.anneau div p { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 0 58px; pointer-events: none }
-.anneau div p b { font: 600 27px/1.1 var(--titre); white-space: nowrap }
-.anneau div p span { font-size: 14px; line-height: 1.25; color: var(--doux) }
+.anneau > div > svg { display: block; width: 100% }
+.anneau > div circle { fill: none; transition: stroke-width .25s var(--ressort) }
+.anneau > div .fond { stroke: var(--creux); stroke-width: 28; opacity: .5 }
+.anneau > div p { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 0 58px; pointer-events: none }
+.anneau > div p b { font: 600 27px/1.1 var(--titre); white-space: nowrap }
+.anneau > div p span { font-size: 14px; line-height: 1.25; color: var(--doux) }
 .anneau li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 11px; padding: 10px 0; border-top: 1px solid var(--creux); line-height: 1.25 }
 .anneau li:first-child { border: 0 }
 .anneau li b { font: 600 18px var(--titre); white-space: nowrap }
-.anneau li small { display: block; font-size: 13px; color: var(--doux) }
+.anneau li > span > small { display: block; font-size: 13px; color: var(--doux) }
 @media (min-width: 560px) { .anneau { grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 30px } }
 .jauge { position: relative; margin-top: 26px; padding-bottom: 24px }
-.jauge p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 9px; line-height: 1.3 }
+.jauge-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 9px; line-height: 1.3 }
 .jauge b { flex: none; font: 600 18px var(--titre); white-space: nowrap }
-.jauge div { position: relative; height: 14px; border-radius: 7px; background: var(--creux) }
-.jauge i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: var(--accent) }
+.jauge > div:not(.jauge-tete) { position: relative; height: 14px; border-radius: 7px; background: var(--creux) }
+.jauge div > i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: var(--accent) }
 .jauge em { position: absolute; inset-block: -4px; border-left: 2px dashed var(--encre) }
-.jauge small { position: absolute; bottom: 0; translate: -50%; font-size: 13px; color: var(--doux) }
+.jauge > small { position: absolute; bottom: 0; translate: -50%; font-size: 13px; color: var(--doux) }
 .tableau { margin-top: 16px; border-top: 1px solid var(--creux) }
 .defile { overflow: auto; max-height: 380px; margin-inline: -8px }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums }
