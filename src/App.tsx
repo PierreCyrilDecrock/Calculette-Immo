@@ -10,11 +10,13 @@ import { estPrete, FAMILLE, manquants, nomsManquants } from './fiche'
 import { pluriel } from './format'
 import { incertitudesDe } from './incertitudes'
 import { Baremes, Taux } from './pages/Baremes'
+import { Chevron } from './pages/Barre'
 import { Clients } from './pages/Clients'
 import { Fiche } from './pages/Fiche'
 import { Pdf } from './pages/Pdf'
 import { Presentation } from './pages/Presentation'
 import { Profil } from './pages/Profil'
+import { RendezVous } from './pages/RendezVous'
 import { Reglages } from './Reglages'
 import { Rue } from './Rue'
 import { OUTILS } from './tools'
@@ -34,6 +36,7 @@ const PAGES: Record<string, { titre: string; Page: ComponentType }> = {
   profil: { titre: 'Mon profil', Page: Profil },
   baremes: { titre: 'Taux et barèmes', Page: Baremes },
   taux: { titre: 'Taux du crédit', Page: Taux },
+  'rendez-vous': { titre: 'Préparer un rendez-vous', Page: RendezVous },
 }
 type Ecran = Outil | string | null
 const ecranCourant = (): Ecran => {
@@ -143,6 +146,11 @@ export function Accueil() {
             <a className="bouton clair" href="#pdf">Créer le PDF</a>
           </div>
         )}
+        {!filtre && (
+          <a className="carte vers preparer" href="#rendez-vous">
+            <span><b>Préparer un rendez-vous</b><small>Ventes réelles, DPE et risques autour d'une adresse</small></span><Chevron />
+          </a>
+        )}
         {familles.map((c) => {
           const outils = visibles.filter((o) => o.categorie === c.id)
           return outils.length > 0 && (
@@ -167,7 +175,7 @@ export function Accueil() {
           </p>
         )}
         <footer>
-          <p>Vos chiffres suivent d'une calculette à l'autre et restent sur cet appareil. {client ? 'Une calculette « à compléter » attend encore des chiffres de ce client.' : 'Au départ, ils correspondent à un exemple.'}</p>
+          <p>Vos chiffres suivent d'une calculette à l'autre et restent sur cet appareil. Seule une adresse que vous cherchez est envoyée à des services publics. {client ? 'Une calculette « à compléter » attend encore des chiffres de ce client.' : 'Au départ, ils correspondent à un exemple.'}</p>
           <p><a className="lien" href="#baremes">Taux et barèmes</a> vérifiés le {VERIFIE_LE}, avec la liste des points à confirmer. Estimations non contractuelles.</p>
         </footer>
       </main>

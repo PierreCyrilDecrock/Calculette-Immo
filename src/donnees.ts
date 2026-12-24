@@ -13,6 +13,8 @@ export interface Client {
   nom: string
   telephone: string
   email: string
+  /** Adresse du bien, telle que retenue pour préparer le rendez-vous. */
+  adresse: string
   projet: Projet
   /** Ce qui a été saisi, projet par projet : le prix vendu n'est pas le prix acheté. */
   dossiers: Partial<Record<Projet, Partial<Dossier>>>
@@ -67,7 +69,7 @@ export function lireSaisi(x: unknown): Partial<Dossier> {
 export function lireClients(x: unknown): Client[] {
   if (!Array.isArray(x)) return []
   return x.filter(objet).filter((c) => typeof c.id === 'string').map((c) => ({
-    id: c.id as string, nom: texte(c.nom), telephone: texte(c.telephone), email: texte(c.email),
+    id: c.id as string, nom: texte(c.nom), telephone: texte(c.telephone), email: texte(c.email), adresse: texte(c.adresse),
     projet: PROJETS.find((p) => p === c.projet) ?? 'vendre',
     dossiers: Object.fromEntries(PROJETS.filter((p) => objet(c.dossiers) && p in c.dossiers).map((p) => [p, lireSaisi((c.dossiers as Record<string, unknown>)[p])])),
     ouvertLe: JOUR.test(texte(c.ouvertLe)) ? texte(c.ouvertLe) : '2026-12-24',
@@ -75,9 +77,9 @@ export function lireClients(x: unknown): Client[] {
 }
 
 export const nouveauClient = (id: string, ouvertLe: Jour): Client =>
-  ({ id, nom: '', telephone: '', email: '', projet: 'vendre', dossiers: {}, ouvertLe })
+  ({ id, nom: '', telephone: '', email: '', adresse: '', projet: 'vendre', dossiers: {}, ouvertLe })
 
-export const estVierge = (c: Client) => !c.nom && !c.telephone && !c.email && Object.values(c.dossiers).every((d) => Object.keys(d).length === 0)
+export const estVierge = (c: Client) => !c.nom && !c.telephone && !c.email && !c.adresse && Object.values(c.dossiers).every((d) => Object.keys(d).length === 0)
 export const nomClient = (c: Client) => c.nom.trim() || 'Client sans nom'
 export const initiales = (c: Client) =>
   nomClient(c).split(/\s+/).filter((m) => /^\p{L}/u.test(m) && m !== 'et').slice(0, 2).map((m) => m[0].toUpperCase()).join('')

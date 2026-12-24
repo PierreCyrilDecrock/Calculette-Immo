@@ -119,6 +119,21 @@ export const SOURCES = {
     regle: "Les prix réellement signés chez le notaire sont publics. Relevez trois ventes récentes, proches et de surface voisine. Les ventes affichées au départ sont des exemples.",
     lien: { nom: 'Demandes de valeurs foncières, données officielles', url: 'https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres/' },
   },
+  ventesSecteur: {
+    titre: 'Ventes autour du bien',
+    regle: "Prix de vente publiés par les Finances publiques, sans les frais de notaire ni les honoraires d'agence payés par l'acquéreur. Le fichier paraît en avril et en octobre : les ventes des derniers mois manquent. Sont écartées les ventes de plusieurs logements, avec un commerce, sur plan ou aux enchères, et celles dont le prix au m² s'éloigne de plus de 2,5 fois la médiane. La surface est celle déclarée aux impôts, qui peut différer de la loi Carrez.",
+    lien: { nom: 'Demandes de valeurs foncières géolocalisées', url: 'https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/' },
+  },
+  dpeAdresse: {
+    titre: 'DPE à cette adresse',
+    regle: "Diagnostics déposés à l'Ademe depuis juillet 2021, encore valables et non remplacés. L'étage et la porte sont ceux saisis par le diagnostiqueur. Les DPE plus anciens ne sont plus valables.",
+    lien: { nom: 'Ademe, DPE des logements existants', url: 'https://data.ademe.fr/datasets/dpe03existant' },
+  },
+  risquesAdresse: {
+    titre: 'Risques du secteur',
+    regle: "Risques naturels et technologiques recensés par l'État. Ce résumé ne remplace pas l'état des risques, que le vendeur doit remettre à l'acquéreur dès la première visite.",
+    lien: { nom: 'Géorisques', url: 'https://www.georisques.gouv.fr/' },
+  },
   ajustements: {
     titre: "Ajustements d'estimation",
     regle: "Il n'existe pas de barème officiel. Les valeurs proposées sont le milieu des fourchettes d'une agence : +5 à +15 % pour un bien refait, +3 à +10 % en étage élevé avec ascenseur, −10 à −20 % sans ascenseur, −10 à −15 % en rez-de-chaussée sur cour, +5 à +10 % avec un extérieur, +3 à +8 % avec un stationnement. Les décotes pour travaux, −7 et −15 %, sont des hypothèses.",

@@ -6,7 +6,7 @@ import {
 } from './donnees'
 import { DEFAUT, type Dossier } from './dossier'
 
-/** Tout reste sur l'appareil : aucune donnée n'est envoyée ailleurs. */
+/** Tout reste sur l'appareil. Seule l'adresse d'un rendez-vous à préparer part vers des services publics : voir services.ts. */
 const PREFIXE = 'calculette-immo:'
 
 function lire(cle: string): unknown {

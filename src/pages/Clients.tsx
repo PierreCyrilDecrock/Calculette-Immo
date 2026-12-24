@@ -22,7 +22,7 @@ export function Clients() {
         {!enregistre && <p className="alerte">Les fiches ne peuvent pas être enregistrées sur cet appareil. Vérifiez l'espace disponible, ou quittez la navigation privée.</p>}
         <ul>{tries.map((c, i) => <Fiche key={c.id} client={c} delai={i * 0.05} />)}</ul>
         {clients.length === 0 && <p className="phrase">Créez une fiche : vous saisissez les chiffres une fois, et toutes les calculettes du projet se remplissent.</p>}
-        <p className="aide">Les fiches restent sur cet appareil. Rien n'est envoyé tant que vous ne partagez pas un PDF. Effacer les données du navigateur efface aussi les fiches.</p>
+        <p className="aide">Les fiches restent sur cet appareil. Rien n'en sort tant que vous ne partagez pas un PDF ou ne cherchez pas l'adresse du bien. Effacer les données du navigateur efface aussi les fiches.</p>
       </main>
     </>
   )

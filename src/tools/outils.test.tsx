@@ -76,7 +76,8 @@ describe.each(OUTILS)('$titre', (outil) => {
 describe('sources', () => {
   it('justifie chaque calculette, sans source inutilisée', () => {
     for (const o of OUTILS) expect(o.sources.length).toBeGreaterThan(0)
-    expect(new Set(OUTILS.flatMap((o) => o.sources))).toEqual(new Set(Object.keys(SOURCES)))
+    const rendezVous = ['ventesSecteur', 'dpeAdresse', 'risquesAdresse']
+    expect(new Set([...OUTILS.flatMap((o) => o.sources), ...rendezVous])).toEqual(new Set(Object.keys(SOURCES)))
   })
   it.each(Object.values(SOURCES) as Source[])('$titre : règle rédigée et lien sécurisé', (s) => {
     expect(s.regle.length).toBeGreaterThan(20)

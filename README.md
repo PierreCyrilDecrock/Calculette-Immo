@@ -18,6 +18,8 @@ npm run test:ecran   # parcours dans un navigateur, après un build
 - `src/calc/echeances.ts` : les règles montrées dans « Taux et barèmes », leur période et le jour où les revoir. À mettre à jour avec les barèmes.
 - `src/calc/moteurs.ts` et `src/calc/projets.ts` : les calculs, sans interface.
 - `src/calc/sources.ts` : la règle et le lien affichés dans chaque infobulle.
+- `src/calc/secteur.ts` : les ventes réelles autour d'une adresse, reconstituées à partir du fichier public.
+- `src/services.ts` : les services publics interrogés pour « Préparer un rendez-vous » (IGN, data.gouv.fr, Ademe, Géorisques).
 - `src/incertitudes.ts` : les points que l'application ne peut pas trancher, et qui peut les confirmer. Ils s'affichent dans une pastille « À confirmer par… ». À retirer une fois confirmés.
 - `src/cession.ts` : ce que le dossier dit de la plus-value, commun à Plus-value et Solde après vente.
 - `src/tools/` : les vingt-quatre calculettes, par famille.
@@ -33,7 +35,7 @@ npm run test:ecran   # parcours dans un navigateur, après un build
 
 Chaque évolution passe par une pull request vers `main`. La vérification « Vérifications » contrôle les types, les calculs (100 % des lignes de calcul testées), la construction et les parcours sur mobile et ordinateur. Une fois la pull request fusionnée, le site est publié sur GitHub Pages.
 
-Les fiches client, le nom, le logo et le numéro RSAC restent sur l'appareil. Aucune donnée réelle ne doit entrer dans ce dépôt, qui est public : les tests utilisent des noms inventés.
+Les fiches client, le nom, le logo et le numéro RSAC restent sur l'appareil. Seule l'adresse d'un bien, quand on la cherche, part vers ces services publics. Aucune donnée réelle ne doit entrer dans ce dépôt, qui est public : les tests utilisent des noms inventés.
 
 Un chiffre que le client n'a pas donné n'est jamais remplacé en silence par une valeur d'exemple.
 
