@@ -3,6 +3,7 @@ import { amortissement, budgetTotal, capaciteEmprunt, ecartNegociation, fraisNot
 import { useDossier, type Dossier } from '../dossier'
 import { eur, eurCents, eurCourt, nombre, pourcent } from '../format'
 import { Bascule, Curseur, Plus } from '../ui/champs'
+import { Info } from '../ui/Info'
 import { Anneau, Cascade, Colonnes, Jauge, Legende, Tableau, type Etape } from '../ui/graphiques'
 import { Apport, Assurance, Departement, NeufPrimo, Pret, Prix } from './communs'
 import type { Outil } from './type'
@@ -43,7 +44,7 @@ function VisuelCapacite() {
         description={donnees.map((x) => `${x.nom} : ${eur(x.valeurs[0])}`).join(', ')}
       />
       <p className="aide">Prix maximum selon la durée, au même taux. Touchez une colonne pour la choisir.</p>
-      <Jauge nom="Taux d'effort, crédits en cours compris" valeur={effort} limite={HCSF.effortMax} max={60} texte={pourcent(effort)} />
+      <Jauge nom="Taux d'effort, crédits en cours compris" valeur={effort} limite={HCSF.effortMax} max={60} texte={pourcent(effort)} info={<Info cle="effort" />} />
     </>
   )
 }
@@ -72,6 +73,7 @@ export const outilCapacite: Outil = {
   },
   Champs: ChampsCapacite,
   Visuel: VisuelCapacite,
+  sources: ['effort', 'tauxCredit', 'assurance', 'droits', 'premierAchat', 'emoluments'],
   titreVisuel: 'Allonger la durée, élargir la recherche',
   note: `Règle du Haut Conseil de stabilité financière : ${HCSF.effortMax} % des revenus au maximum, assurance comprise, sur ${HCSF.dureeMax} ans. Les banques peuvent y déroger pour une partie des dossiers et regardent aussi le reste à vivre. Hors frais de garantie et de dossier.`,
 }
@@ -137,6 +139,7 @@ export const outilMensualite: Outil = {
   },
   Champs: ChampsMensualite,
   Visuel: VisuelMensualite,
+  sources: ['tauxCredit', 'assurance', 'effort'],
   titreVisuel: "La part d'intérêts diminue chaque année",
   note: "Prêt amortissable à taux fixe et mensualités constantes, avec une assurance calculée sur le capital de départ. Revenus nécessaires : 35 % d'effort, sans autre crédit. Hors frais de dossier et de garantie.",
 }
@@ -162,9 +165,9 @@ function VisuelNotaire() {
     <Anneau
       centre={eur(f.total)} sousCentre={`${pourcent((f.total / d.prix) * 100)} du prix`}
       parts={[
-        { nom: 'Taxes, État et collectivités', valeur: f.taxes, couleur: 'var(--s1)' },
-        { nom: 'Rémunération du notaire, TTC', valeur: f.notaire, couleur: 'var(--s2)' },
-        { nom: 'Formalités et débours', valeur: f.debours, couleur: 'var(--s3)' },
+        { nom: 'Taxes, État et collectivités', valeur: f.taxes, couleur: 'var(--s1)', info: <Info cle={d.neuf ? 'neuf' : 'droits'} /> },
+        { nom: 'Rémunération du notaire, TTC', valeur: f.notaire, couleur: 'var(--s2)', info: <Info cle="emoluments" /> },
+        { nom: 'Formalités et débours', valeur: f.debours, couleur: 'var(--s3)', info: <Info cle="debours" /> },
       ]}
     />
   )
@@ -184,7 +187,7 @@ export const outilNotaire: Outil = {
       valeur: f.total,
       format: eur,
       phrase: d.primo && !d.neuf && gainPrimo > 0.5
-        ? `Votre premier achat vous évite la hausse des droits, soit ${eur(gainPrimo)} de moins.`
+        ? `Votre premier achat réduit les droits de ${eur(gainPrimo)}.`
         : d.neuf
           ? `Dans le neuf, les taxes sont réduites : ${eur(f.taxes)}, contre ${eur(fraisNotaire(d.prix, { ...notaire(d), neuf: false }).taxes)} dans l'ancien.`
           : `Le notaire ne garde que ${eur(f.notaire)}, TVA comprise. Le reste part surtout en taxes.`,
@@ -197,6 +200,7 @@ export const outilNotaire: Outil = {
   },
   Champs: ChampsNotaire,
   Visuel: VisuelNotaire,
+  sources: ['droits', 'premierAchat', 'neuf', 'emoluments', 'debours'],
   titreVisuel: 'Où partent ces frais',
   note: "Droits de mutation au barème du 1er juin 2026. Les formalités et débours sont estimés à 1 200 €, plus 0,1 % de contribution de sécurité immobilière. Certains départements accordent d'autres réductions aux premiers acheteurs. Estimation moins précise en outre-mer, où les tarifs et la TVA diffèrent.",
 }
@@ -218,7 +222,7 @@ function ChampsBudget() {
       <Plus titre="Honoraires et frais bancaires">
         <Bascule label="Honoraires à la charge de l'acquéreur" aide="Ils sortent alors de la base des frais de notaire" valeur={d.chargeAcquereur} onChange={(chargeAcquereur) => modifier({ chargeAcquereur })} />
         {d.chargeAcquereur && <Curseur label="Honoraires" valeur={d.honoraires} onChange={(honoraires) => modifier({ honoraires })} min={0} max={12} limite={20} pas={0.1} unite="%" />}
-        <Curseur label="Garantie du prêt" valeur={d.garantie} onChange={(garantie) => modifier({ garantie })} min={0} max={3} pas={0.1} unite="%" aide="Ordre de grandeur pour une caution : 1,2 % du prêt" />
+        <Curseur label="Garantie du prêt" info="garantie" valeur={d.garantie} onChange={(garantie) => modifier({ garantie })} min={0} max={3} pas={0.1} unite="%" aide="Ordre de grandeur pour une caution : 1,3 % du prêt" />
         <Curseur label="Frais de dossier" valeur={d.fraisDossier} onChange={(fraisDossier) => modifier({ fraisDossier })} min={0} max={3_000} limite={50_000} pas={50} />
       </Plus>
       <Plus titre="Conditions du prêt"><Pret /><Assurance /></Plus>
@@ -271,6 +275,7 @@ export const outilBudget: Outil = {
   },
   Champs: ChampsBudget,
   Visuel: VisuelBudget,
+  sources: ['droits', 'premierAchat', 'emoluments', 'debours', 'garantie', 'tauxCredit'],
   titreVisuel: "Du prix affiché à l'emprunt",
   note: 'Les frais de garantie et de dossier varient selon la banque. Mensualité calculée avec le taux, la durée et l\'assurance de vos autres calculettes.',
 }
@@ -336,6 +341,7 @@ export const outilNego: Outil = {
   },
   Champs: ChampsNego,
   Visuel: VisuelNego,
+  sources: ['tauxCredit', 'assurance'],
   titreVisuel: 'La mensualité à chaque prix',
   note: "L'écart est supposé financé par le crédit, avec le même apport. Les frais de notaire varient eux aussi avec le prix et ne sont pas comptés ici.",
 }

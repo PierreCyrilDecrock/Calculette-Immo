@@ -75,6 +75,7 @@ export const outilLocatif: Outil = {
   },
   Champs,
   Visuel,
+  sources: ['droits', 'emoluments', 'debours', 'tauxCredit', 'assurance'],
   titreVisuel: 'Le loyer, une fois tout payé',
   note: "Avant impôt sur les loyers. La rentabilité brute rapporte le loyer annuel au prix d'achat. La nette déduit charges, taxe foncière, gestion et vacance, et compte les frais de notaire et les travaux dans la somme investie.",
 }

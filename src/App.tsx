@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { VERIFIE_LE } from './calc/baremes'
+import { SOURCES } from './calc/sources'
 import { DEFAUT, DossierContexte, useDossier, useDossierRacine, type Dossier } from './dossier'
 import { Rue } from './Rue'
 import { OUTILS } from './tools'
 import { CATEGORIES, type Categorie, type Outil } from './tools/type'
 import { mouvementReduit } from './ui/anime'
 import { Compteur } from './ui/champs'
+import { Info } from './ui/Info'
 
 const outilCourant = () => OUTILS.find((o) => o.id === location.hash.slice(1)) ?? null
 
@@ -146,6 +148,10 @@ export function Page({ outil }: { outil: Outil }) {
         <section className="carte champs"><h2>Vos chiffres</h2><outil.Champs /></section>
         <div className="fin">
           <p className="note">{outil.note} Estimation non contractuelle, barèmes vérifiés le {VERIFIE_LE}.</p>
+          <details className="sources">
+            <summary>Sources des données</summary>
+            <ul>{outil.sources.map((c) => <li key={c}>{SOURCES[c].titre}<Info cle={c} /></li>)}</ul>
+          </details>
           <nav aria-label="Autres calculettes">
             {suite.map((o) => <a key={o.id} href={`#${o.id}`} className={o.categorie}>{o.titre}</a>)}
           </nav>

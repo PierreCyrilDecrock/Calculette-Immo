@@ -142,7 +142,7 @@ export interface NotaireOptions {
 
 export function tauxDepartement(dept: string, primo: boolean) {
   const taux = DMTO.exceptions[dept] ?? DMTO.tauxCourant
-  return primo ? Math.min(taux, DMTO.plafondPrimo) : taux
+  return primo ? Math.min(taux, DMTO.premierePropriete[dept] ?? DMTO.plafondPrimo) : taux
 }
 
 export function emoluments(prix: number) {
@@ -253,6 +253,8 @@ export function rentabilite(e: LocatifEntree) {
 export function commissionNette(e: {
   honorairesTTC: number
   partPct: number
+  /** Taux de cotisations sociales, hors formation professionnelle. */
+  cotisationsPct: number
   frais: number
   versementLiberatoire: boolean
   /** Tranche marginale, utilisée sans versement libératoire. */
@@ -262,10 +264,11 @@ export function commissionNette(e: {
   const tva = e.honorairesTTC - e.honorairesTTC / (1 + TVA / 100)
   const ht = e.honorairesTTC - tva
   const commission = pct(ht, e.partPct)
-  const cotisations = pct(commission, MICRO.cotisations + MICRO.formation)
+  const cotisations = pct(commission, e.cotisationsPct)
+  const formation = pct(commission, MICRO.formation)
   const impot = e.versementLiberatoire
     ? pct(commission, MICRO.versementLiberatoire)
     : pct(commission * (1 - MICRO.abattement / 100), e.tmi)
-  const net = commission - cotisations - impot - e.frais
-  return { tva, reseau: ht - commission, commission, cotisations, impot, frais: e.frais, net, caAnnuel: commission * e.ventes, netAnnuel: net * e.ventes }
+  const net = commission - cotisations - formation - impot - e.frais
+  return { tva, reseau: ht - commission, commission, cotisations, formation, impot, frais: e.frais, net, caAnnuel: commission * e.ventes, netAnnuel: net * e.ventes }
 }

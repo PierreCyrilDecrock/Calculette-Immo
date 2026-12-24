@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { CleSource } from '../calc/sources'
 import type { Dossier } from '../dossier'
 
 export type Categorie = 'vendeur' | 'acheteur' | 'investisseur' | 'activite'
@@ -30,5 +31,6 @@ export interface Outil {
   Champs: ComponentType
   Visuel: ComponentType
   titreVisuel: string
+  sources: CleSource[]
   note: string
 }

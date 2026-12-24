@@ -31,6 +31,14 @@ describe('barèmes', () => {
   })
 })
 
+describe('première propriété', () => {
+  it.each([['73', 4], ['65', 4.5], ['36', 3.8], ['69', 4.5], ['06', 4.5]])('département %s : %s %%', (dept, taux) =>
+    expect(m.tauxDepartement(dept, true)).toBe(taux))
+  it("n'est jamais plus chère qu'un achat ordinaire", () => {
+    for (const [dept] of DEPARTEMENTS) expect(m.tauxDepartement(dept, true)).toBeLessThanOrEqual(m.tauxDepartement(dept, false))
+  })
+})
+
 describe('abattements pour durée de détention, année par année', () => {
   // [années, impôt sur le revenu, prélèvements sociaux]
   it.each([
@@ -175,18 +183,24 @@ describe('rentabilité locative', () => {
 })
 
 describe('commission nette', () => {
-  const e = { honorairesTTC: 18_000, partPct: 80, frais: 200, versementLiberatoire: false, tmi: 30, ventes: 6 }
+  it('retrouve les 27,8 % publiés par Service-Public avec le versement libératoire, plus 0,2 % de formation', () => {
+    const c = m.commissionNette({ honorairesTTC: 12_000, partPct: 100, cotisationsPct: MICRO.cotisations, frais: 0, versementLiberatoire: true, tmi: 0, ventes: 1 })
+    expect(c.cotisations + c.impot).toBeCloseTo(10_000 * 0.278)
+    expect(c.net).toBeCloseTo(10_000 * (1 - 0.278 - 0.002))
+  })
+  const e = { honorairesTTC: 18_000, partPct: 80, cotisationsPct: 25.6, frais: 200, versementLiberatoire: false, tmi: 30, ventes: 6 }
   it("applique l'abattement de 34 % au barème", () => {
     const c = m.commissionNette(e)
     expect(c.commission).toBeCloseTo(12_000)
     expect(c.impot).toBeCloseTo(12_000 * 0.66 * 0.3)
-    expect(c.cotisations).toBeCloseTo(12_000 * 0.258)
+    expect(c.cotisations).toBeCloseTo(12_000 * 0.256)
+    expect(c.formation).toBeCloseTo(24)
     expect(c.netAnnuel).toBeCloseTo(c.net * 6)
   })
   it('répartit chaque euro des honoraires', () => {
     for (const versementLiberatoire of [true, false]) {
       const c = m.commissionNette({ ...e, versementLiberatoire })
-      expect(c.tva + c.reseau + c.cotisations + c.impot + c.frais + c.net).toBeCloseTo(18_000)
+      expect(c.tva + c.reseau + c.cotisations + c.formation + c.impot + c.frais + c.net).toBeCloseTo(18_000)
     }
   })
 })

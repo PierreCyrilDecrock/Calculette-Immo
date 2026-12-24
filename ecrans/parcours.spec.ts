@@ -47,3 +47,54 @@ test("un prix saisi au clavier suit d'une calculette à l'autre", async ({ page 
   await page.reload()
   await expect(page.getByRole('textbox', { name: "Prix d'achat" })).toHaveValue(/400\s000/)
 })
+
+test('les boutons plus et moins avancent de 1 000 € exactement', async ({ page }) => {
+  await page.goto('/#net-vendeur')
+  const prix = page.getByRole('textbox', { name: 'Prix affiché' })
+  const plus = page.getByRole('button', { name: /^Prix affiché : plus/ })
+  await plus.click()
+  await expect(prix).toHaveValue(/^321\s000$/)
+  await page.getByRole('button', { name: /^Prix affiché : moins/ }).click({ clickCount: 2 })
+  await expect(prix).toHaveValue(/^319\s000$/)
+  await prix.fill('318 500')
+  await prix.press('Enter')
+  await plus.click()
+  await expect(prix).toHaveValue(/^319\s500$/)
+})
+
+test("un appui prolongé fait défiler, puis s'arrête", async ({ page }) => {
+  await page.goto('/#net-vendeur')
+  const prix = page.getByRole('textbox', { name: 'Prix affiché' })
+  const montant = async () => Number((await prix.inputValue()).replace(/\s/g, ''))
+  await page.getByRole('button', { name: /^Prix affiché : plus/ }).hover()
+  await page.mouse.down()
+  await expect.poll(montant).toBeGreaterThan(323_000)
+  await page.mouse.up()
+  const arret = await montant()
+  await page.waitForTimeout(300)
+  expect(await montant()).toBe(arret)
+})
+
+test('une infobulle montre la règle et le lien vers sa source', async ({ page }) => {
+  await page.goto('/#commission-nette')
+  await page.locator('.champs').getByRole('button', { name: 'Source : Cotisations sociales en BNC' }).click()
+  const fenetre = page.getByRole('dialog')
+  await expect(fenetre).toContainText('25,6 %')
+  await expect(fenetre.getByRole('link')).toHaveAttribute('href', /service-public\.gouv\.fr/)
+  await fenetre.getByRole('button', { name: 'Fermer' }).click()
+  await expect(fenetre).toBeHidden()
+})
+
+test("chaque infobulle visible s'ouvre dans une fenêtre bien mise en page", async ({ page }) => {
+  for (const id of ['plus-value', 'capacite-emprunt', 'frais-notaire', 'commission-nette']) {
+    await page.goto(`/#${id}`)
+    const boutons = page.locator('.info:visible')
+    for (let i = 0; i < (await boutons.count()); i++) {
+      await boutons.nth(i).click()
+      const fermer = page.getByRole('dialog').getByRole('button', { name: 'Fermer' })
+      expect((await fermer.boundingBox())!.width).toBeGreaterThan(280)
+      await fermer.click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  }
+})
