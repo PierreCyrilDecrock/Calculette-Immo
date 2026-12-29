@@ -151,6 +151,8 @@ export function Colonnes({ donnees, series, actif, onActif, etiquettes, descript
   const epaisseur = Math.min(etiquettes ? 44 : 24, bande * 0.72)
   const saut = Math.ceil(30 / Math.max(1, bande))
   const n = series.length
+  // Sur un petit écran, les noms rétrécissent plutôt que de se chevaucher (un caractère fait environ 0,55 fois la taille du texte).
+  const tailleNom = Math.min(13, Math.max(10, (bande * saut - 4) / (0.55 * Math.max(...donnees.map((d) => d.nom.length)))))
 
   return (
     <div ref={ref} className="graphe" role="img" aria-label={description} onPointerLeave={() => setSurvol(null)}>
@@ -177,7 +179,7 @@ export function Colonnes({ donnees, series, actif, onActif, etiquettes, descript
                   )
                 })}
                 {etiquettes && <text x={cx} y={y(base) - 8} textAnchor="middle" className="etiquette">{(format ?? eurCourt)(totaux[i])}</text>}
-                {i % saut === 0 && <text x={cx} y={H - 6} textAnchor="middle" className="nom">{d.nom}</text>}
+                {i % saut === 0 && <text x={cx} y={H - 6} textAnchor="middle" className="nom" style={{ fontSize: tailleNom }}>{d.nom}</text>}
                 <rect
                   x={GAUCHE + bande * i} y={0} width={bande} height={H} fill="transparent"
                   style={{ cursor: onActif ? 'pointer' : undefined }}

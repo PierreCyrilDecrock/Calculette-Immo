@@ -75,9 +75,11 @@ a { color: inherit; text-decoration: none }
 .famille h2 small { display: block; margin-top: 5px; font: 400 16px/1.4 'Figtree Variable', system-ui, sans-serif; color: var(--doux) }
 .tuiles { display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)) }
 .tuile { grid-column: span 2; display: flex; flex-direction: column; min-height: 190px; padding: 20px; border-radius: 26px; background: var(--bloc); color: var(--nuit); transition: transform .3s var(--ressort) }
-/* Dernières tuiles : une rangée incomplète s'élargit pour ne laisser aucun vide. */
-.tuile:nth-child(3n + 1):nth-last-child(2), .tuile:nth-child(3n + 1):nth-last-child(2) ~ .tuile,
-.tuile:nth-child(3n + 1):nth-last-child(4), .tuile:nth-child(3n + 1):nth-last-child(4) ~ .tuile { grid-column: span 3 }
+/* Dernières tuiles : une rangée incomplète s'élargit pour ne laisser aucun vide. Jamais sur mobile, où chaque tuile prend toute la largeur. */
+@media (width > 760px) {
+  .tuile:nth-child(3n + 1):nth-last-child(2), .tuile:nth-child(3n + 1):nth-last-child(2) ~ .tuile,
+  .tuile:nth-child(3n + 1):nth-last-child(4), .tuile:nth-child(3n + 1):nth-last-child(4) ~ .tuile { grid-column: span 3 }
+}
 .tuile:only-child { grid-column: 1 / -1; min-height: 160px }
 .tuile h3 { font-size: 23px }
 .tuile > p { margin-top: 5px; line-height: 1.35 }
@@ -192,6 +194,7 @@ select { width: 100%; height: 50px; margin-top: 8px; padding: 0 40px 0 16px; bor
 .choix { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: 8px; padding: 4px; border-radius: 18px; background: var(--creux) }
 .choix::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / var(--n)); border-radius: 14px; background: var(--fond); translate: calc(100% * var(--i)); transition: translate .35s var(--ressort) }
 .choix label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 4px 6px; text-align: center; font-weight: 550; font-size: 15px; line-height: 1.2; cursor: pointer; border-radius: 14px }
+@media (max-width: 374px) { .choix label { padding-inline: 1px; font-size: 13px } }
 .choix input { position: absolute; opacity: 0; inset: 0; cursor: pointer }
 .choix label:has(:focus-visible) { outline: 3px solid var(--s1) }
 .bascule { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; font-weight: 550; cursor: pointer; line-height: 1.3 }
