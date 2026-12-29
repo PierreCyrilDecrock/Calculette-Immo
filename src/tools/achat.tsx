@@ -307,7 +307,7 @@ function VisuelRelais() {
       <Legende series={SERIES_RELAIS} />
       <Colonnes
         donnees={[
-          { nom: 'Pendant la transition', valeurs: [r.nouveauMois, r.relaisMois, r.transition - r.nouveauMois - r.relaisMois] },
+          { nom: 'Avant la vente', valeurs: [r.nouveauMois, r.relaisMois, r.transition - r.nouveauMois - r.relaisMois] },
           { nom: 'Après la vente', valeurs: [r.nouveauMois, 0, 0] },
         ]}
         series={SERIES_RELAIS} etiquettes
